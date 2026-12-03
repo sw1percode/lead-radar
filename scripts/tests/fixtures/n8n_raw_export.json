@@ -1,0 +1,30 @@
+{
+  "id": "wf123",
+  "name": "Daily Pipeline",
+  "active": false,
+  "createdAt": "2026-12-01T10:00:00.000Z",
+  "updatedAt": "2026-12-02T10:00:00.000Z",
+  "versionId": "11111111-2222-3333-4444-555555555555",
+  "triggerCount": 1,
+  "meta": { "instanceId": "abcdef0123456789", "templateCredsSetupCompleted": true },
+  "pinData": { "Fetch": [{ "json": { "company": "Synthetic Co" } }] },
+  "nodes": [
+    {
+      "id": "n1",
+      "name": "Fetch",
+      "type": "n8n-nodes-base.httpRequest",
+      "parameters": { "url": "http://api:8000/health" },
+      "credentials": { "httpHeaderAuth": { "id": "cred42", "name": "Lead Radar API" } }
+    },
+    {
+      "id": "n2",
+      "name": "Notify",
+      "type": "n8n-nodes-base.set",
+      "parameters": {
+        "callback": "https://n8n.real-domain.example.com/webhook/abc-123",
+        "local": "http://localhost:5678/webhook/abc-123"
+      }
+    }
+  ],
+  "connections": {}
+}

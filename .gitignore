@@ -1,0 +1,48 @@
+# --- secrets / env ---
+.env
+.env.*
+!.env.example
+
+# --- local data (never commit real lead data) ---
+data/*
+!data/.gitkeep
+*.sqlite
+*.db
+
+# --- Python ---
+__pycache__/
+*.py[cod]
+.venv/
+.pytest_cache/
+.ruff_cache/
+.mypy_cache/
+.coverage
+htmlcov/
+*.egg-info/
+dist/
+build/
+
+# --- Node ---
+node_modules/
+dashboard/dist/
+*.tsbuildinfo
+.vite/
+.pnpm-store/
+
+# --- n8n local volume / exports before sanitizing ---
+n8n/data/
+n8n/.export/
+
+# --- Claude Code: personal / local-only ---
+CLAUDE.local.md
+.claude/settings.local.json
+.omc/
+.playwright-cli/
+artifacts/
+
+# --- OS / editors ---
+.DS_Store
+.idea/
+.vscode/*
+!.vscode/extensions.json
+*.swp
