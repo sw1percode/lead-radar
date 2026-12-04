@@ -14,7 +14,7 @@ Fix nothing silently: list what failed and propose the fix.
 4. **CI.** Latest run on `master` is green (`gh run list --branch master --limit 1`).
 5. **Stack.** `make down && make up` from a clean `.env` made by `make env`: all services healthy,
    `/health` returns 200, n8n opens, workflows import with `make n8n-import`.
-6. **Demo.** `make seed-demo` loads synthetic data; the dashboard shows it.
+6. **Demo.** The seed target added in stage 12 loads synthetic data; the dashboard shows it.
 7. **Config.** Every setting read in code is in `.env.example` with a comment; no unused variables there.
 8. **Docs.** README: what it is, how it works, quickstart, architecture link, data rules, cost.
    `docs/cost.md` has measured numbers. `STATUS.md` has every stage ✅ or an honest note.

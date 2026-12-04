@@ -1,7 +1,6 @@
 ---
 name: stage
 description: Runs the next unfinished stage from STATUS.md end to end — plan, implement, check, review, update STATUS.md, then ask to commit.
-disable-model-invocation: true
 argument-hint: "[stage number, default: next ⬜]"
 ---
 
@@ -13,9 +12,10 @@ Run one stage of Lead Radar. Stage: $ARGUMENTS (if empty, the first ⬜ row in `
 2. **Implement** in small steps. New source → follow the `add-connector` skill. New n8n workflow → follow
    the `n8n-workflow` skill. Architectural choice → record it with the `adr` skill.
 3. **Check.** `make lint` and `make test` must pass. For UI changes, run the `ux-reviewer` agent.
-4. **Review.** Run the `code-reviewer` agent. If the stage touches sources, enrichment, prompts, fixtures or
-   anything that ships data, also run `security-privacy-reviewer`. Fix every blocker and should-fix,
-   rerun checks, and list what you deliberately left.
+4. **Review.** Run the `code-reviewer` agent (correctness) and the `quality-review` skill (quality, design,
+   slop). If the stage touches sources, enrichment, prompts, fixtures or anything that ships data, also run
+   `security-privacy-reviewer`. Fix every blocker and should-fix, rerun checks and both reviews until they
+   come back clean, and list what you deliberately left.
 5. **STATUS.md.** Mark the row ✅ and add dated lines to the decisions log: decisions, deviations, follow-ups.
 6. **Ask to commit.** Show `git status --short` and a summary of the diff. Propose one short commit message
    (`feat: …`, `fix: …`, `chore: …`; no AI attribution). Do not commit until the user approves.

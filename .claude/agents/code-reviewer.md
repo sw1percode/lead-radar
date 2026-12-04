@@ -13,15 +13,14 @@ the diff depends on it. Judge against `CLAUDE.md` and these questions:
 
 1. **Correctness.** Bugs, unhandled errors, wrong edge cases, broken idempotency (n8n retries every call),
    async misuse, resource leaks.
-2. **Simplicity.** Code that can be deleted or flattened, speculative abstractions, duplicated logic,
-   functions doing more than one thing, dependencies that are not needed.
-3. **Errors.** Custom exceptions per layer, no bare `except`, no silently swallowed errors, useful messages.
-4. **Types.** Precise hints, no `Any` leaking through public functions, Pydantic models at boundaries.
-5. **Tests.** Every new behavior has a test. Tests use fixtures, not the network. Edge cases are covered.
+2. **Errors.** Custom exceptions per layer, no bare `except`, no silently swallowed errors, useful messages.
+3. **Types.** Precise hints, no `Any` leaking through public functions, Pydantic models at boundaries.
+4. **Tests.** Every new behavior has a test. Tests use fixtures, not the network. Edge cases are covered.
    No skipped or placeholder tests.
-6. **Readability.** Names say what things are. Comments only explain a why or a gotcha; narrating comments
-   are a finding. No AI-generated filler, no leftover TODOs without an owner.
-7. **Data rules.** No personal data, no secrets, outreach stays a draft.
+5. **Data rules.** No personal data, no secrets, outreach stays a draft.
+
+Code quality, structure, efficiency and AI slop are reviewed separately by the `quality-review` skill
+against `.claude/skills/quality-review/checklist.md`; when that skill invokes you, follow its instructions.
 
 Run `make lint` and `make test` and include failures as findings.
 

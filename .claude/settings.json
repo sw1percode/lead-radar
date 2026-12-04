@@ -45,7 +45,6 @@
       "Bash(docker system prune *)",
       "Bash(docker compose down -v *)",
       "Bash(docker compose down --volumes *)",
-      "Bash(make deploy *)",
       "Bash(ssh *)",
       "Bash(scp *)"
     ]
@@ -80,7 +79,7 @@
   "enabledPlugins": {
     "airtable@claude-plugins-official": true,
     "context7@claude-plugins-official": true,
-    "pyright-lsp@claude-plugins-official": true,
-    "frontend-design@claude-plugins-official": true
+    "frontend-design@claude-plugins-official": true,
+    "n8n-skills@n8n-io": true
   }
 }
