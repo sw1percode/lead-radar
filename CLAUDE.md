@@ -12,12 +12,15 @@ Progress and stages: @STATUS.md · design: @docs/architecture.md · decisions: `
   (Free plan = 1,000 API calls/month, so the Airtable MCP is for schema and spot checks only).
 - `dashboard/` React + TS + Vite, dark and readable.
 - LLM behind one interface (Claude default, OpenAI adapter), Pydantic structured output, cost tracked per run.
-- Docker Compose; must run on arm64 (Oracle VM). Caddy for HTTPS.
+- Docker Compose; must run on arm64 (Oracle VM). Public access only through our own Cloudflare Tunnel
+  (`useleadradar.dev`): no Caddy, no open 80/443, no host ports in prod. The VM also runs another project,
+  `zarko`; never touch its containers, networks, volumes or tunnel. See ADR 0005.
 
 ## Data rules
 - Company-level data and public corporate contacts only. No personal data of employees or recruiters.
 - Outreach emails are drafts only; never auto-send.
 - Before a new connector: run `source-researcher` (official API/feed, robots.txt, ToS, rate limits).
+  The terms must allow commercial use for lead generation; Adzuna is out for this reason (ADR 0004).
   Each connector is one module with fixture-based tests and no live network.
 - Never commit `.env`, keys or real lead data. The repo is public.
 
@@ -29,8 +32,8 @@ Progress and stages: @STATUS.md · design: @docs/architecture.md · decisions: `
 - TypeScript: strict, oxlint, prettier, vitest.
 
 ## Workflow
-- One stage from STATUS.md at a time: plan → implement → tests/linters → review (`code-reviewer`) →
-  update STATUS.md → ask before committing.
+- One stage from STATUS.md at a time: plan → implement → tests/linters → review (`code-reviewer` agent and
+  `quality-review` skill, repeated until clean) → update STATUS.md → ask before committing.
 - Never commit or push without explicit approval. Commit messages are one short line with no AI attribution.
   Work on `master` unless told otherwise.
 - `make help` lists all tasks; `make lint` and `make test` must be green before asking to commit.

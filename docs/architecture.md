@@ -10,8 +10,7 @@ flowchart LR
     DOU[DOU RSS]
     WUA[work.ua]
     RUA[robota.ua]
-    ADZ[Adzuna API<br/>PL, DE]
-    JT[JobTech API<br/>SE]
+    JT[JobTech JobSearch API<br/>SE]
   end
 
   subgraph API["API (Python, FastAPI)"]
@@ -56,6 +55,13 @@ flowchart LR
    a money ROI estimate and a draft first email. Drafts are never sent automatically.
 4. **Deliver.** Changed companies sync to Airtable. The top leads go to Telegram, where "Take" or "Not ours"
    updates both stores and feeds score calibration.
+
+## Deployment
+
+One Docker Compose project on an arm64 Oracle VM shared with another project. The only way in is Lead
+Radar's own Cloudflare Tunnel: `useleadradar.dev` serves the dashboard and its `/api`,
+`n8n.useleadradar.dev` is behind Cloudflare Access, and `hooks.useleadradar.dev` routes only `/webhook/`
+to n8n. No host ports are published. See [ADR 0005](adr/0005-cloudflare-tunnel-deploy.md).
 
 ## Decisions
 
