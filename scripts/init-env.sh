@@ -13,6 +13,7 @@ rand() { openssl rand -hex "$1"; }
 
 sed \
   -e "s|^POSTGRES_PASSWORD=.*|POSTGRES_PASSWORD=$(rand 16)|" \
+  -e "s|^POSTGRES_APP_PASSWORD=.*|POSTGRES_APP_PASSWORD=$(rand 16)|" \
   -e "s|^POSTGRES_RO_PASSWORD=.*|POSTGRES_RO_PASSWORD=$(rand 16)|" \
   -e "s|^N8N_DB_PASSWORD=.*|N8N_DB_PASSWORD=$(rand 16)|" \
   -e "s|^API_TOKEN=.*|API_TOKEN=$(rand 24)|" \

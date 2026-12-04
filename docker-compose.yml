@@ -1,6 +1,13 @@
 # Local stack. Ports bind to 127.0.0.1 only; in prod the Cloudflare Tunnel is the only way in (ADR 0005).
 name: lead-radar
 
+x-api: &api
+  build: ./api
+  image: lead-radar-api
+  environment:
+    DATABASE_URL: postgresql://lead_radar_app:${POSTGRES_APP_PASSWORD:?set in .env}@postgres:5432/${POSTGRES_DB}
+    LOG_LEVEL: ${LOG_LEVEL:-INFO}
+
 services:
   postgres:
     image: postgres:16.16-alpine
@@ -9,6 +16,7 @@ services:
       POSTGRES_USER: ${POSTGRES_USER:?set in .env}
       POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:?set in .env}
       POSTGRES_DB: ${POSTGRES_DB:?set in .env}
+      POSTGRES_APP_PASSWORD: ${POSTGRES_APP_PASSWORD:?set in .env}
       POSTGRES_RO_PASSWORD: ${POSTGRES_RO_PASSWORD:?set in .env}
       N8N_DB_PASSWORD: ${N8N_DB_PASSWORD:?set in .env}
     volumes:
@@ -17,7 +25,8 @@ services:
     ports:
       - "127.0.0.1:${POSTGRES_PORT:-5432}:5432"
     healthcheck:
-      test: ["CMD-SHELL", "pg_isready -U $${POSTGRES_USER} -d $${POSTGRES_DB}"]
+      # Over TCP: during first-start init the server listens on its socket only, before the roles exist.
+      test: ["CMD-SHELL", "pg_isready -h 127.0.0.1 -U $${POSTGRES_USER} -d $${POSTGRES_DB}"]
       interval: 5s
       timeout: 3s
       retries: 10
@@ -56,15 +65,22 @@ services:
       retries: 12
       start_period: 20s
 
-  api:
-    build: ./api
-    restart: unless-stopped
+  migrate:
+    <<: *api
+    command: ["python", "-m", "lead_radar.migrate"]
     depends_on:
       postgres:
         condition: service_healthy
-    environment:
-      DATABASE_URL: postgresql://${POSTGRES_USER}:${POSTGRES_PASSWORD}@postgres:5432/${POSTGRES_DB}
-      LOG_LEVEL: ${LOG_LEVEL:-INFO}
+    # The image's HEALTHCHECK probes the API port, which this one-shot container never opens.
+    healthcheck:
+      disable: true
+
+  api:
+    <<: *api
+    restart: unless-stopped
+    depends_on:
+      migrate:
+        condition: service_completed_successfully
     ports:
       - "127.0.0.1:${API_PORT:-8000}:8000"
 

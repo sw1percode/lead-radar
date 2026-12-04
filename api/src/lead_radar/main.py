@@ -7,7 +7,7 @@ from fastapi import Depends, FastAPI, Response, status
 from pydantic import BaseModel
 
 from lead_radar import db
-from lead_radar.config import Settings, get_settings
+from lead_radar.config import Settings, configure_logging, get_settings
 
 logger = logging.getLogger(__name__)
 
@@ -15,8 +15,7 @@ logger = logging.getLogger(__name__)
 @asynccontextmanager
 async def lifespan(_: FastAPI) -> AsyncGenerator[None]:
     # Reading settings here fails the container at startup instead of on the first request.
-    settings = get_settings()
-    logging.basicConfig(level=settings.log_level, format="%(asctime)s %(levelname)s %(name)s: %(message)s")
+    configure_logging(get_settings())
     yield
 
 

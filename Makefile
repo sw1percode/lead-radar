@@ -19,7 +19,7 @@ install: ## Install API and dashboard dependencies from the lockfiles
 	$(API) uv sync --locked
 	$(DASH) pnpm install --frozen-lockfile
 
-up: ## Build and start postgres, n8n, api (detached, waits for health)
+up: ## Build and start postgres, n8n, migrations and the api (detached, waits for health)
 	$(COMPOSE) up -d --build --wait
 
 down: ## Stop all services (volumes are kept)

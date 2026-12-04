@@ -43,7 +43,6 @@ def test_health_reports_database_state(
 
 def test_startup_fails_without_database_url(monkeypatch: pytest.MonkeyPatch) -> None:
     monkeypatch.delenv("DATABASE_URL", raising=False)
-    get_settings.cache_clear()
 
     with pytest.raises(ValidationError), TestClient(app):
         pass
