@@ -1,18 +1,23 @@
 # Lead Radar — common tasks. Run `make help` for the list.
 SHELL := /bin/bash
 COMPOSE := docker compose
+# scripts/ shares the API's locked toolchain, so ruff, mypy and pytest have one version everywhere.
 API := cd api &&
 DASH := cd dashboard &&
-SCRIPTS_PYTEST := uv run --no-project --python 3.12 --with pytest -- pytest -o pythonpath=scripts
 
 .DEFAULT_GOAL := help
-.PHONY: help env up down logs ps test lint fmt typecheck seed-demo pipeline n8n-export n8n-import deploy
+.PHONY: help env install up down logs ps test test-scripts test-api test-dash lint lint-scripts lint-api lint-dash \
+	build-dash fmt check-integrations n8n-export n8n-import
 
 help: ## Show available targets
 	@grep -E '^[a-z0-9-]+:.*?## ' $(MAKEFILE_LIST) | awk 'BEGIN {FS = ":.*?## "}; {printf "  \033[36m%-12s\033[0m %s\n", $$1, $$2}'
 
 env: ## Create .env from .env.example with random local secrets (refuses to overwrite)
 	@./scripts/init-env.sh
+
+install: ## Install API and dashboard dependencies from the lockfiles
+	$(API) uv sync --locked
+	$(DASH) pnpm install --frozen-lockfile
 
 up: ## Build and start postgres, n8n, api (detached, waits for health)
 	$(COMPOSE) up -d --build --wait
@@ -26,35 +31,40 @@ logs: ## Tail recent logs (s=<service> to filter)
 ps: ## Show service status
 	$(COMPOSE) ps
 
-test: ## Run all tests
-	$(SCRIPTS_PYTEST) scripts/tests
+test: test-scripts test-api test-dash ## Run all tests
+
+test-scripts: ## Test the repo scripts and Claude Code hooks
+	$(API) uv run pytest ../scripts/tests -o pythonpath=../scripts
+
+test-api: ## Test the API
 	$(API) uv run pytest
+
+test-dash: ## Test the dashboard
 	$(DASH) pnpm test
 
-lint: ## Lint + typecheck everything
-	uvx ruff check scripts && uvx ruff format --check scripts
-	$(API) uv run ruff check . && uv run ruff format --check . && uv run mypy
-	$(DASH) pnpm lint && pnpm typecheck
+lint: lint-scripts lint-api lint-dash ## Lint and typecheck everything
 
-fmt: ## Auto-format API and dashboard
-	$(API) uv run ruff format . && uv run ruff check --fix .
+lint-scripts: ## Lint and typecheck the repo scripts
+	$(API) uv run ruff check ../scripts && uv run ruff format --check ../scripts && uv run mypy ../scripts
+
+lint-api: ## Lint and typecheck the API
+	$(API) uv run ruff check . && uv run ruff format --check . && uv run mypy
+
+lint-dash: ## Lint, format-check and typecheck the dashboard
+	$(DASH) pnpm lint && pnpm format:check && pnpm typecheck
+
+build-dash: ## Build the dashboard
+	$(DASH) pnpm build
+
+fmt: ## Auto-format everything
+	$(API) uv run ruff format . ../scripts && uv run ruff check --fix . ../scripts
 	$(DASH) pnpm format
 
-typecheck: ## Typecheck only
-	$(API) uv run mypy
-	$(DASH) pnpm typecheck
-
-seed-demo: ## Load synthetic demo data (stage 2+)
-	@echo "seed-demo: not implemented yet (stage 2)" && exit 1
-
-pipeline: ## Run one collect -> process pass locally (stage 7+)
-	@echo "pipeline: not implemented yet (stage 7)" && exit 1
+check-integrations: ## Check the Anthropic, Airtable and Telegram credentials in .env (prints no secrets)
+	python3 scripts/check_integrations.py
 
 n8n-export: ## Export workflows from local n8n, sanitize into n8n/workflows/
 	./scripts/n8n-export.sh
 
 n8n-import: ## Import n8n/workflows/*.json into local n8n
 	./scripts/n8n-import.sh
-
-deploy: ## Deploy to the Oracle VM (stage 12)
-	@echo "deploy: not implemented yet (stage 12)" && exit 1

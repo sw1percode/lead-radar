@@ -16,7 +16,7 @@ pipeline serves any agency.
 
 ## How it works
 
-- **Sources:** DOU, work.ua, robota.ua (UA); Adzuna (PL, DE); JobTech (SE). Official APIs and feeds come first.
+- **Sources:** DOU, work.ua, robota.ua (UA); JobTech JobSearch (SE). Official APIs and feeds come first.
 - **Pipeline (Python, FastAPI):** normalize → dedup → aggregate by company → enrich → rules + LLM scoring.
 - **Orchestration (n8n):** schedule, Airtable sync, Telegram digest with "Take / Not ours" buttons, error alerts.
 - **Storage:** Postgres is the source of truth. Airtable is the CRM front.
@@ -40,9 +40,14 @@ Requirements: Docker, [uv](https://docs.astral.sh/uv/), Node LTS with pnpm, make
 
 ```bash
 make env             # create .env from .env.example with random local secrets
-pre-commit install   # ruff, prettier, gitleaks, JSON/YAML checks, n8n workflow sanitizer
+make install         # API and dashboard dependencies
+uv tool install pre-commit@4.7.0 && pre-commit install   # ruff, prettier, gitleaks, n8n sanitizer
+make up              # postgres, n8n (localhost:5678), api (localhost:8000/health)
+make lint test
 make help            # list all targets
 ```
+
+Dashboard dev server: `cd dashboard && pnpm dev`.
 
 n8n workflows are versioned in `n8n/workflows/` as sanitized JSON. `make n8n-export` strips credential
 ids, pinned data and instance ids, and `make n8n-import` loads them into a local instance.
