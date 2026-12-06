@@ -1,0 +1,61 @@
+# Agency profile: everything agency-specific the pipeline reads. Another agency = another file.
+agency: Robomate
+pitch: >-
+  Robomate builds AI agents, RPA bots, document processing and CRM/ERP integrations that take routine
+  office work off people's hands.
+services:
+  - Document processing
+  - CRM/ERP integration
+  - AI agent
+  - RPA
+hot_threshold: 70
+top_n: 15
+
+# ROI = monthly salary (SEK, estimate) x employer cost factor x automation share x vacancies, then to USD.
+employer_cost_factor: 1.3142 # Swedish employer contributions (arbetsgivaravgifter) of 31.42%
+sek_to_usd: 0.105 # fixed rate, not live
+# Org numbers starting with 2 are the state, regions and municipalities; names catch the rest.
+public_sector_name_patterns: [kommun, region, myndighet, landsting, länsstyrelse, förvaltning]
+
+jobtech:
+  lookback_days: 14
+  max_ads: 500
+  # Taxonomy occupation-group concept ids (SSYK 2012 in comments). Salaries are rough monthly estimates in
+  # SEK; automation shares are our estimate of the routine part of the role that software can take over.
+  occupation_groups:
+    - id: L7eh_ihX_vM5 # 4112
+      label: Payroll and HR administrator
+      monthly_salary_sek: 36000
+      automation_share: 0.40
+    - id: ij8k_EwC_zyB # 4111
+      label: Accounting assistant
+      monthly_salary_sek: 33000
+      automation_share: 0.50
+    - id: eQ4M_CNm_ozj # 4119
+      label: Office assistant or secretary
+      monthly_salary_sek: 31000
+      automation_share: 0.35
+    - id: 2kLc_pto_DpV # 4117
+      label: Medical secretary
+      monthly_salary_sek: 32000
+      automation_share: 0.30
+    - id: iWcY_mko_rq2 # 4115
+      label: Purchasing or order assistant
+      monthly_salary_sek: 34000
+      automation_share: 0.50
+    - id: 8A1f_sxQ_adT # 3324
+      label: Order coordinator
+      monthly_salary_sek: 37000
+      automation_share: 0.45
+    - id: p16X_44f_rwZ # 4114
+      label: Marketing or sales assistant
+      monthly_salary_sek: 32000
+      automation_share: 0.30
+    - id: pwRH_MT1_8nR # 4222
+      label: Customer service agent
+      monthly_salary_sek: 30000
+      automation_share: 0.35
+    - id: ByrL_ANp_UwV # 4225
+      label: Office receptionist
+      monthly_salary_sek: 29000
+      automation_share: 0.25

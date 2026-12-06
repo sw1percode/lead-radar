@@ -1,7 +1,7 @@
 from datetime import datetime
 from typing import Protocol
 
-from pydantic import BaseModel, ConfigDict
+from pydantic import BaseModel, ConfigDict, Field
 
 from lead_radar.domain import Country, Source
 from lead_radar.sources.http import SourceClient
@@ -24,6 +24,12 @@ class RawPosting(BaseModel):
     country: Country
     location: str | None = None
     posted_at: datetime | None = None
+    is_routine: bool | None = None
+    org_number: str | None = None
+    company_url: str | None = None
+    role_id: str | None = None
+    role: str | None = None
+    vacancies: int = Field(default=1, gt=0)
 
 
 class Connector(Protocol):

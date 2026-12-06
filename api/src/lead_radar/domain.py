@@ -67,6 +67,8 @@ class Company(DomainModel):
     name_key: str
     country: Country
     domain: str | None
+    org_number: str | None
+    city: str | None
     created_at: datetime
     updated_at: datetime
 
@@ -83,6 +85,11 @@ class Signal(DomainModel):
     location: str | None
     posted_at: datetime | None
     is_routine: bool | None  # None until the stage 4 rules filter has classified the signal
+    org_number: str | None
+    company_url: str | None
+    role_id: str | None
+    role: str | None
+    vacancies: int = Field(gt=0)
     run_id: int
     collected_at: datetime
 
