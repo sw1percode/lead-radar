@@ -1,0 +1,322 @@
+{
+  "total": {
+    "value": 247
+  },
+  "positions": 359,
+  "query_time_in_millis": 3,
+  "result_time_in_millis": 15,
+  "stats": [],
+  "freetext_concepts": {},
+  "hits": [
+    {
+      "relevance": 1.0,
+      "id": "31817970",
+      "external_id": null,
+      "original_id": null,
+      "label": [],
+      "webpage_url": "https://arbetsformedlingen.se/platsbanken/annonser/31817970",
+      "logo_url": null,
+      "headline": "Överförmyndarsekretarere till överförmyndarkansliet, Danderyds kommun ",
+      "application_deadline": "2026-12-16T23:59:59",
+      "number_of_vacancies": 1,
+      "description": {
+        "text": "Var med och gör Sveriges bästa kommun ännu bättre. Danderyds kommun erbjuder gemenskap, utveckling och delaktighet på jobbet. Vi gör skillnad och skapar värde i vardagen i dialog med alla som lever, bor och verkar här. Genom närhet och korta beslutsvägar får du möjlighet att ta ansvar och jobba med ",
+        "text_formatted": null,
+        "company_information": null,
+        "needs": null,
+        "requirements": null,
+        "conditions": null
+      },
+      "employment_type": {
+        "concept_id": "PFZr_Syz_cUq",
+        "label": "Vanlig anställning",
+        "legacy_ams_taxonomy_id": "1"
+      },
+      "salary_type": {
+        "concept_id": "oG8G_9cW_nRf",
+        "label": "Fast månads- vecko- eller timlön",
+        "legacy_ams_taxonomy_id": "1"
+      },
+      "salary_description": null,
+      "duration": {
+        "concept_id": "a7uU_j21_mkL",
+        "label": "Tills vidare",
+        "legacy_ams_taxonomy_id": "1"
+      },
+      "working_hours_type": {
+        "concept_id": "947z_JGS_Uk2",
+        "label": "Deltid",
+        "legacy_ams_taxonomy_id": "2"
+      },
+      "scope_of_work": {
+        "min": 0,
+        "max": 100
+      },
+      "access": null,
+      "employer": {
+        "phone_number": null,
+        "email": null,
+        "url": null,
+        "organization_number": "2120000126",
+        "name": "Danderyds kommun",
+        "workplace": "Danderyds kommun, Kanslienheten"
+      },
+      "application_details": {
+        "information": null,
+        "reference": "C357789",
+        "email": null,
+        "via_af": false,
+        "url": "https://recruit.visma.com/spa/public/apply",
+        "other": null
+      },
+      "experience_required": true,
+      "access_to_own_car": false,
+      "driving_license_required": false,
+      "driving_license": null,
+      "occupation": {
+        "concept_id": "pcDD_Psm_7iX",
+        "label": "Siffergranskare",
+        "legacy_ams_taxonomy_id": "2894"
+      },
+      "occupation_group": {
+        "concept_id": "eQ4M_CNm_ozj",
+        "label": "Övriga kontorsassistenter och sekreterare",
+        "legacy_ams_taxonomy_id": "4119"
+      },
+      "occupation_field": {
+        "concept_id": "X82t_awd_Qyc",
+        "label": "Administration, ekonomi, juridik",
+        "legacy_ams_taxonomy_id": "1"
+      },
+      "workplace_model": {
+        "concept_id": null,
+        "label": null
+      },
+      "workplace_address": {
+        "municipality": "Danderyd",
+        "municipality_code": "0162",
+        "municipality_concept_id": "E4CV_a5E_ucX",
+        "region": "Stockholms län",
+        "region_code": "01",
+        "region_concept_id": "CifL_Rzy_Mku",
+        "country": "Sverige",
+        "country_code": "199",
+        "country_concept_id": "i46j_HmG_v64",
+        "street_address": null,
+        "postcode": "18205",
+        "city": "Danderyd",
+        "coordinates": [
+          18.087648,
+          59.3977862
+        ]
+      },
+      "workplace_addresses": [
+        {
+          "municipality": "Danderyd",
+          "municipality_code": "0162",
+          "municipality_concept_id": "E4CV_a5E_ucX",
+          "region": "Stockholms län",
+          "region_code": "01",
+          "region_concept_id": "CifL_Rzy_Mku",
+          "country": "Sverige",
+          "country_code": "199",
+          "country_concept_id": "i46j_HmG_v64",
+          "street_address": null,
+          "postcode": "18205",
+          "city": "Danderyd",
+          "coordinates": [
+            18.087648,
+            59.3977862
+          ]
+        }
+      ],
+      "must_have": {
+        "skills": [],
+        "languages": [],
+        "work_experiences": [],
+        "education": [],
+        "education_level": []
+      },
+      "nice_to_have": {
+        "skills": [],
+        "languages": [],
+        "work_experiences": [],
+        "education": [],
+        "education_level": []
+      },
+      "application_contacts": [
+        {
+          "name": "Test Person",
+          "description": null,
+          "email": "contact@example.com",
+          "telephone": "+46000000000",
+          "contact_type": "Recruiter"
+        }
+      ],
+      "publication_date": "2026-12-04T17:25:04",
+      "last_publication_date": "2026-12-16T23:59:59",
+      "removed": false,
+      "removed_date": null,
+      "source_type": "VIA_JOBPOSTING",
+      "timestamp": 1796401504827
+    },
+    {
+      "relevance": 0.5623713317096191,
+      "id": "31817945",
+      "external_id": null,
+      "original_id": null,
+      "label": [],
+      "webpage_url": "https://arbetsformedlingen.se/platsbanken/annonser/31817945",
+      "logo_url": null,
+      "headline": "Kundansvarig sökes till StudentConsulting i Borlänge",
+      "application_deadline": "2026-12-18T23:59:59",
+      "number_of_vacancies": 1,
+      "description": {
+        "text": "Vill du utvecklas inom ledarskap, kundrelationer och affärer? Är du driven, lösningsorienterad och trivs i en varierad vardag nära människor? Nu söker vi dig som vill ta nästa steg i karriären hos oss på StudentConsulting!\nStudentConsulting är ett av Skandinaviens ledande rekryterings- och bemanning",
+        "text_formatted": null,
+        "company_information": null,
+        "needs": null,
+        "requirements": null,
+        "conditions": null
+      },
+      "employment_type": {
+        "concept_id": "PFZr_Syz_cUq",
+        "label": "Vanlig anställning",
+        "legacy_ams_taxonomy_id": "1"
+      },
+      "salary_type": {
+        "concept_id": "oG8G_9cW_nRf",
+        "label": "Fast månads- vecko- eller timlön",
+        "legacy_ams_taxonomy_id": "1"
+      },
+      "salary_description": null,
+      "duration": {
+        "concept_id": "qQUd_4qe_NDT",
+        "label": "6 månader eller längre",
+        "legacy_ams_taxonomy_id": "2"
+      },
+      "working_hours_type": {
+        "concept_id": "6YE1_gAC_R2G",
+        "label": "Heltid",
+        "legacy_ams_taxonomy_id": "1"
+      },
+      "scope_of_work": {
+        "min": 100,
+        "max": 100
+      },
+      "access": null,
+      "employer": {
+        "phone_number": null,
+        "email": null,
+        "url": "https://www.studentconsulting.com",
+        "organization_number": "5566747449",
+        "name": "StudentConsulting Sweden AB (publ)",
+        "workplace": "StudentConsulting"
+      },
+      "application_details": {
+        "information": null,
+        "reference": null,
+        "email": null,
+        "via_af": false,
+        "url": "https://www.studentconsulting.com/sv/lediga-jobb/borlange/kundansvarig-sokes-till-studentconsulting-i-borlange/88446",
+        "other": null
+      },
+      "experience_required": true,
+      "access_to_own_car": false,
+      "driving_license_required": true,
+      "driving_license": [
+        {
+          "concept_id": "VTK8_WRx_GcM",
+          "label": "B",
+          "legacy_ams_taxonomy_id": "3"
+        }
+      ],
+      "occupation": {
+        "concept_id": "DHo9_qpj_owx",
+        "label": "Personalansvarig",
+        "legacy_ams_taxonomy_id": "401"
+      },
+      "occupation_group": {
+        "concept_id": "bjqk_F3A_5Hk",
+        "label": "Personal- och HR-specialister",
+        "legacy_ams_taxonomy_id": "2423"
+      },
+      "occupation_field": {
+        "concept_id": "X82t_awd_Qyc",
+        "label": "Administration, ekonomi, juridik",
+        "legacy_ams_taxonomy_id": "1"
+      },
+      "workplace_model": {
+        "concept_id": null,
+        "label": null
+      },
+      "workplace_address": {
+        "municipality": "Borlänge",
+        "municipality_code": "2081",
+        "municipality_concept_id": "cpya_jJg_pGp",
+        "region": "Dalarnas län",
+        "region_code": "20",
+        "region_concept_id": "oDpK_oZ2_WYt",
+        "country": "Sverige",
+        "country_code": "199",
+        "country_concept_id": "i46j_HmG_v64",
+        "street_address": "Nordkalottvägen 1",
+        "postcode": "97254",
+        "city": "Luleå",
+        "coordinates": [
+          22.09740428,
+          65.56410788
+        ]
+      },
+      "workplace_addresses": [
+        {
+          "municipality": "Borlänge",
+          "municipality_code": "2081",
+          "municipality_concept_id": "cpya_jJg_pGp",
+          "region": "Dalarnas län",
+          "region_code": "20",
+          "region_concept_id": "oDpK_oZ2_WYt",
+          "country": "Sverige",
+          "country_code": "199",
+          "country_concept_id": "i46j_HmG_v64",
+          "street_address": "Nordkalottvägen 1",
+          "postcode": "97254",
+          "city": "Luleå",
+          "coordinates": [
+            22.09740428,
+            65.56410788
+          ]
+        }
+      ],
+      "must_have": {
+        "skills": [],
+        "languages": [],
+        "work_experiences": [],
+        "education": [],
+        "education_level": []
+      },
+      "nice_to_have": {
+        "skills": [],
+        "languages": [],
+        "work_experiences": [],
+        "education": [],
+        "education_level": []
+      },
+      "application_contacts": [
+        {
+          "name": "Test Person",
+          "description": null,
+          "email": "contact@example.com",
+          "telephone": "+46000000000",
+          "contact_type": "Recruiter"
+        }
+      ],
+      "publication_date": "2026-12-04T17:25:03",
+      "last_publication_date": "2026-12-18T23:59:59",
+      "removed": false,
+      "removed_date": null,
+      "source_type": "VIA_JOBPOSTING",
+      "timestamp": 1796401503223
+    }
+  ]
+}

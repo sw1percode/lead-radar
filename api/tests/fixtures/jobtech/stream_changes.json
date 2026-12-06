@@ -1,0 +1,275 @@
+[
+  {
+    "id": "31818102",
+    "external_id": null,
+    "original_id": null,
+    "webpage_url": "https://arbetsformedlingen.se/platsbanken/annonser/31818102",
+    "logo_url": null,
+    "headline": "Konfigurationsledare till försvarsindustrin",
+    "application_deadline": "2027-01-03T23:59:59",
+    "number_of_vacancies": 1,
+    "description": {
+      "text": "NDP AB söker nu en konfigurationsledare till ett uppdrag hos vår kund inom försvarsindustrin i Linköping. Uppdraget startar enligt överenskommelse och pågår i ett år med möjlighet till förlängning.\nArbetsuppgifter\nPlanera, implementera och leda konfigurationsarbetet för specifika produkter\nArbeta ak",
+      "text_formatted": null,
+      "company_information": null,
+      "needs": null,
+      "requirements": null,
+      "conditions": null
+    },
+    "employment_type": {
+      "concept_id": "PFZr_Syz_cUq",
+      "label": "Vanlig anställning",
+      "legacy_ams_taxonomy_id": "1"
+    },
+    "salary_type": {
+      "concept_id": "oG8G_9cW_nRf",
+      "label": "Fast månads- vecko- eller timlön",
+      "legacy_ams_taxonomy_id": "1"
+    },
+    "salary_description": null,
+    "duration": {
+      "concept_id": "qQUd_4qe_NDT",
+      "label": "6 månader eller längre",
+      "legacy_ams_taxonomy_id": "2"
+    },
+    "working_hours_type": {
+      "concept_id": "6YE1_gAC_R2G",
+      "label": "Heltid",
+      "legacy_ams_taxonomy_id": "1"
+    },
+    "scope_of_work": {
+      "min": 100,
+      "max": 100
+    },
+    "access": null,
+    "employer": {
+      "phone_number": null,
+      "email": null,
+      "url": "https://ndpconsult.se",
+      "organization_number": "5593594830",
+      "name": "NDP IT AB",
+      "workplace": "NDP AB"
+    },
+    "application_details": {
+      "information": null,
+      "reference": "17197",
+      "email": "info@example.com",
+      "via_af": false,
+      "url": null,
+      "other": null
+    },
+    "experience_required": true,
+    "access_to_own_car": false,
+    "driving_license_required": false,
+    "driving_license": null,
+    "occupation": {
+      "concept_id": "66nJ_dqL_YGj",
+      "label": "Ingenjörsgeolog",
+      "legacy_ams_taxonomy_id": "196"
+    },
+    "occupation_group": {
+      "concept_id": "rwpH_6RA_XTT",
+      "label": "Civilingenjörsyrken inom gruvteknik och metallurgi",
+      "legacy_ams_taxonomy_id": "2146"
+    },
+    "occupation_field": {
+      "concept_id": "6Hq3_tKo_V57",
+      "label": "Yrken med teknisk inriktning",
+      "legacy_ams_taxonomy_id": "18"
+    },
+    "workplace_address": {
+      "municipality": "Linköping",
+      "municipality_code": "0580",
+      "municipality_concept_id": "bm2x_1mr_Qhx",
+      "region": "Östergötlands län",
+      "region_code": "05",
+      "region_concept_id": "oLT3_Q9p_3nn",
+      "country": "Sverige",
+      "country_code": "199",
+      "country_concept_id": "i46j_HmG_v64",
+      "street_address": null,
+      "postcode": "58224",
+      "city": "Linköping",
+      "coordinates": [
+        15.624061345947846,
+        58.41095864445481
+      ]
+    },
+    "must_have": {
+      "skills": [],
+      "languages": [],
+      "work_experiences": [],
+      "education": [],
+      "education_level": []
+    },
+    "nice_to_have": {
+      "skills": [],
+      "languages": [],
+      "work_experiences": [],
+      "education": [],
+      "education_level": []
+    },
+    "application_contacts": [
+      {
+        "name": "Test Person",
+        "description": null,
+        "email": "contact@example.com",
+        "telephone": "+46000000000",
+        "contact_type": "Recruiter"
+      }
+    ],
+    "publication_date": "2026-12-04T20:32:02",
+    "last_publication_date": "2027-01-03T23:59:59",
+    "removed": false,
+    "removed_date": null,
+    "source_type": "VIA_JOBPOSTING",
+    "timestamp": 1796412722020,
+    "identified_language": "sv",
+    "label": []
+  },
+  {
+    "id": "31818125",
+    "external_id": null,
+    "original_id": null,
+    "webpage_url": "https://arbetsformedlingen.se/platsbanken/annonser/31818125",
+    "logo_url": null,
+    "headline": "Maskinkonstruktör (Senior)",
+    "application_deadline": "2027-01-03T23:59:59",
+    "number_of_vacancies": 1,
+    "description": {
+      "text": "NDP AB söker nu en maskinkonstruktör till ett uppdrag hos vår kund inom tillverkningsindustrin i Malmö.\nArbetsuppgifter\nFörstudier, konstruktionsarbete, verifiering och validering av produktionstekniska lösningar\nMetodutveckling, konceptval och projektarbete\nUtveckling och integration av automatiser",
+      "text_formatted": null,
+      "company_information": null,
+      "needs": null,
+      "requirements": null,
+      "conditions": null
+    },
+    "employment_type": {
+      "concept_id": "PFZr_Syz_cUq",
+      "label": "Vanlig anställning",
+      "legacy_ams_taxonomy_id": "1"
+    },
+    "salary_type": {
+      "concept_id": "oG8G_9cW_nRf",
+      "label": "Fast månads- vecko- eller timlön",
+      "legacy_ams_taxonomy_id": "1"
+    },
+    "salary_description": null,
+    "duration": {
+      "concept_id": "qQUd_4qe_NDT",
+      "label": "6 månader eller längre",
+      "legacy_ams_taxonomy_id": "2"
+    },
+    "working_hours_type": {
+      "concept_id": "6YE1_gAC_R2G",
+      "label": "Heltid",
+      "legacy_ams_taxonomy_id": "1"
+    },
+    "scope_of_work": {
+      "min": 100,
+      "max": 100
+    },
+    "access": null,
+    "employer": {
+      "phone_number": null,
+      "email": null,
+      "url": "https://ndpconsult.se",
+      "organization_number": "5593594830",
+      "name": "NDP IT AB",
+      "workplace": "NDP AB"
+    },
+    "application_details": {
+      "information": null,
+      "reference": "17093",
+      "email": "info@example.com",
+      "via_af": false,
+      "url": null,
+      "other": null
+    },
+    "experience_required": true,
+    "access_to_own_car": false,
+    "driving_license_required": false,
+    "driving_license": null,
+    "occupation": {
+      "concept_id": "y2J4_Kxs_TVQ",
+      "label": "Maskinkonstruktör",
+      "legacy_ams_taxonomy_id": "7326"
+    },
+    "occupation_group": {
+      "concept_id": "K8yg_U4C_gkY",
+      "label": "Ingenjörer och tekniker inom maskinteknik",
+      "legacy_ams_taxonomy_id": "3114"
+    },
+    "occupation_field": {
+      "concept_id": "6Hq3_tKo_V57",
+      "label": "Yrken med teknisk inriktning",
+      "legacy_ams_taxonomy_id": "18"
+    },
+    "workplace_address": {
+      "municipality": "Malmö",
+      "municipality_code": "1280",
+      "municipality_concept_id": "oYPt_yRA_Smm",
+      "region": "Skåne län",
+      "region_code": "12",
+      "region_concept_id": "CaRE_1nn_cSU",
+      "country": "Sverige",
+      "country_code": "199",
+      "country_concept_id": "i46j_HmG_v64",
+      "street_address": null,
+      "postcode": "21120",
+      "city": "Malmö",
+      "coordinates": [
+        13.008721911576728,
+        55.6129558898582
+      ]
+    },
+    "must_have": {
+      "skills": [],
+      "languages": [],
+      "work_experiences": [],
+      "education": [],
+      "education_level": []
+    },
+    "nice_to_have": {
+      "skills": [],
+      "languages": [],
+      "work_experiences": [],
+      "education": [],
+      "education_level": []
+    },
+    "application_contacts": [
+      {
+        "name": "Test Person",
+        "description": null,
+        "email": "contact@example.com",
+        "telephone": "+46000000000",
+        "contact_type": "Recruiter"
+      }
+    ],
+    "publication_date": "2026-12-04T20:32:30",
+    "last_publication_date": "2027-01-03T23:59:59",
+    "removed": false,
+    "removed_date": null,
+    "source_type": "VIA_JOBPOSTING",
+    "timestamp": 1796412750525,
+    "identified_language": "sv",
+    "label": []
+  },
+  {
+    "id": "31761581",
+    "removed": true,
+    "removed_date": "2026-12-04T19:01:41",
+    "occupation": {
+      "concept_id": "WZ2C_vH9_8ek"
+    },
+    "occupation_group": {
+      "concept_id": "PxXc_16t_oZo"
+    },
+    "occupation_field": {
+      "concept_id": "RPTn_bxG_ExZ"
+    },
+    "municipality": "oYPt_yRA_Smm",
+    "region": "CaRE_1nn_cSU",
+    "country": "i46j_HmG_v64"
+  }
+]
