@@ -1,0 +1,3 @@
+*
+!infra/dashboard/nginx.conf
+!dashboard/dist
