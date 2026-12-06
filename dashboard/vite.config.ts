@@ -4,6 +4,8 @@ import { defineConfig } from 'vite'
 
 export default defineConfig({
   plugins: [react()],
+  // In prod nginx serves dist/ and the tunnel routes /api to the API on the same origin.
+  server: { proxy: { '/api': 'http://127.0.0.1:8000' } },
   test: {
     environment: 'jsdom',
     setupFiles: ['./src/test-setup.ts'],
