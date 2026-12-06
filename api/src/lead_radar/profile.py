@@ -33,7 +33,7 @@ class Profile(_Frozen):
     top_n: int = Field(gt=0)
     employer_cost_factor: float = Field(ge=1)
     sek_to_usd: float = Field(gt=0)
-    public_sector_name_patterns: list[str]
+    exclude_name_patterns: list[str]
     jobtech: JobTechProfile
 
     def occupation_group(self, group_id: str | None) -> OccupationGroup | None:

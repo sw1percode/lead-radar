@@ -14,8 +14,11 @@ top_n: 15
 # ROI = monthly salary (SEK, estimate) x employer cost factor x automation share x vacancies, then to USD.
 employer_cost_factor: 1.3142 # Swedish employer contributions (arbetsgivaravgifter) of 31.42%
 sek_to_usd: 0.105 # fixed rate, not live
-# Org numbers starting with 2 are the state, regions and municipalities; names catch the rest.
-public_sector_name_patterns: [kommun, region, myndighet, landsting, länsstyrelse, förvaltning]
+# Not buyers: the public sector (org numbers starting with 2, plus these names) and staffing agencies,
+# which advertise for clients we cannot see. Case-insensitive substrings of the employer name.
+exclude_name_patterns:
+  [kommun, region, myndighet, landsting, länsstyrelse, förvaltning, bemanning, rekrytering, staffing,
+   studentconsulting, adecco, manpower, randstad, academic work, proffice, snabb jobb, uniflex, poolia]
 
 jobtech:
   lookback_days: 14
