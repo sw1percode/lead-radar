@@ -7,7 +7,7 @@ DASH := cd dashboard &&
 
 .DEFAULT_GOAL := help
 .PHONY: help env install up down logs ps test test-scripts test-api test-dash lint lint-scripts lint-api lint-dash \
-	build-dash fmt check-integrations n8n-export n8n-import
+	build-dash fmt check-integrations airtable-schema n8n-export n8n-import
 
 help: ## Show available targets
 	@grep -E '^[a-z0-9-]+:.*?## ' $(MAKEFILE_LIST) | awk 'BEGIN {FS = ":.*?## "}; {printf "  \033[36m%-12s\033[0m %s\n", $$1, $$2}'
@@ -62,6 +62,9 @@ fmt: ## Auto-format everything
 
 check-integrations: ## Check the Anthropic, Airtable and Telegram credentials in .env (prints no secrets)
 	python3 scripts/check_integrations.py
+
+airtable-schema: ## Create the Airtable Leads table if it is missing (prints no secrets)
+	python3 scripts/airtable_schema.py
 
 n8n-export: ## Export workflows from local n8n, sanitize into n8n/workflows/
 	./scripts/n8n-export.sh
