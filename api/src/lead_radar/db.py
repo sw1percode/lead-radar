@@ -2,6 +2,10 @@ import asyncio
 import json
 
 import asyncpg
+from asyncpg.pool import PoolConnectionProxy
+
+# Pooled connections are proxies; queries accept either kind.
+type Connection = asyncpg.Connection | PoolConnectionProxy
 
 
 class DatabaseUnavailableError(Exception):

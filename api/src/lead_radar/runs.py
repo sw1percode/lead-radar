@@ -2,6 +2,7 @@ from typing import Any
 
 import asyncpg
 
+from lead_radar.db import Connection
 from lead_radar.domain import Run, RunKind, RunStatus
 
 # A run still "running" after this long belongs to a process that died; it must not block new runs.
@@ -17,7 +18,7 @@ class RunKeyMismatchError(Exception):
     """The idempotency key is already used by a run of another kind."""
 
 
-async def start_run(conn: asyncpg.Connection, kind: RunKind, key: str) -> tuple[Run, bool]:
+async def start_run(conn: Connection, kind: RunKind, key: str) -> tuple[Run, bool]:
     """Return the run for `key` and whether the caller must execute it.
 
     A succeeded run is returned as is; a failed one restarts under the same id.
@@ -51,7 +52,7 @@ async def start_run(conn: asyncpg.Connection, kind: RunKind, key: str) -> tuple[
     return _to_run(row), True
 
 
-async def finish_run(conn: asyncpg.Connection, run_id: int, stats: dict[str, int], error: str | None) -> Run:
+async def finish_run(conn: Connection, run_id: int, stats: dict[str, int], error: str | None) -> Run:
     row = await conn.fetchrow(
         "UPDATE runs SET status = $2, stats = $3, error = $4, finished_at = now() WHERE id = $1 RETURNING *",
         run_id,
@@ -62,13 +63,13 @@ async def finish_run(conn: asyncpg.Connection, run_id: int, stats: dict[str, int
     return _to_run(row)
 
 
-async def get_run(conn: asyncpg.Connection, run_id: int) -> Run | None:
+async def get_run(conn: Connection, run_id: int) -> Run | None:
     row = await conn.fetchrow("SELECT * FROM runs WHERE id = $1", run_id)
     return Run(**row) if row else None
 
 
 async def list_runs(
-    conn: asyncpg.Connection, kind: RunKind | None, status: RunStatus | None, limit: int, offset: int
+    conn: Connection, kind: RunKind | None, status: RunStatus | None, limit: int, offset: int
 ) -> tuple[list[Run], int]:
     where = "($1::text IS NULL OR kind = $1) AND ($2::text IS NULL OR status = $2)"
     rows = await conn.fetch(

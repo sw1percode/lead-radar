@@ -1,0 +1,143 @@
+import asyncio
+import logging
+from collections import Counter
+from decimal import Decimal
+
+import asyncpg
+import httpx2
+
+from lead_radar.aggregate import CompanyLead, aggregate, load_signals, save_companies
+from lead_radar.db import Connection
+from lead_radar.domain import LlmPurpose
+from lead_radar.enrich import EXTRACTION_SYSTEM, SiteFacts, fetch_site, keep_company_contacts
+from lead_radar.llm import LlmClient, LlmError, call
+from lead_radar.profile import Profile
+from lead_radar.roi import monthly_roi_usd
+from lead_radar.scoring import SCORING_SYSTEM, LeadScore, input_hash, scoring_prompt, validated
+
+logger = logging.getLogger(__name__)
+
+# Leads are enriched and scored in parallel, each on its own pooled connection.
+CONCURRENCY = 5
+
+
+class Pipeline:
+    def __init__(
+        self,
+        pool: asyncpg.Pool,
+        http: httpx2.AsyncClient,
+        llm: LlmClient,
+        profile: Profile,
+        budget_usd: Decimal,
+        user_agent: str,
+    ) -> None:
+        self._pool = pool
+        self._http = http
+        self._llm = llm
+        self._profile = profile
+        self._budget_usd = budget_usd
+        self._user_agent = user_agent
+
+    async def process(self, run_id: int) -> dict[str, int]:
+        async with self._pool.acquire() as conn:
+            signals = await load_signals(conn, self._profile.jobtech.lookback_days)
+            leads = aggregate(signals, self._profile.exclude_name_patterns)
+            company_ids = await save_companies(conn, leads)
+        counts: Counter[str] = Counter()
+        semaphore = asyncio.Semaphore(CONCURRENCY)
+
+        async def one(lead: CompanyLead) -> None:
+            async with semaphore, self._pool.acquire() as conn:
+                try:
+                    await self._enrich_and_score(conn, lead, company_ids[lead.org_number], run_id, counts)
+                except LlmError as exc:
+                    logger.warning("lead %s skipped: %s", lead.org_number, exc)
+                    counts["skipped"] += 1
+
+        await asyncio.gather(*(one(lead) for lead in leads[: self._profile.top_n]))
+        async with self._pool.acquire() as conn:
+            llm_calls: int = await conn.fetchval("SELECT count(*) FROM llm_calls WHERE run_id = $1", run_id)
+        return {
+            "routine_signals": len(signals),
+            "companies_touched": len(leads),
+            "enriched": counts["enriched"],
+            "scored": counts["scored"],
+            "skipped": counts["skipped"],
+            "llm_calls": llm_calls,
+        }
+
+    async def _enrich_and_score(
+        self, conn: Connection, lead: CompanyLead, company_id: int, run_id: int, counts: Counter[str]
+    ) -> None:
+        facts = await self._facts(conn, lead, company_id, run_id, counts)
+        prompt = scoring_prompt(lead, facts, roi := monthly_roi_usd(lead, self._profile), self._profile)
+        key = input_hash(self._llm.model, prompt)
+        if await conn.fetchval(
+            "SELECT 1 FROM scores WHERE company_id = $1 AND input_hash = $2", company_id, key
+        ):
+            return
+        result = await call(
+            conn,
+            self._llm,
+            purpose=LlmPurpose.SCORING,
+            run_id=run_id,
+            budget_usd=self._budget_usd,
+            system=SCORING_SYSTEM,
+            prompt=prompt,
+            schema=LeadScore,
+            effort="medium",
+        )
+        score = validated(result.value, self._profile)
+        await conn.execute(
+            "INSERT INTO scores (company_id, input_hash, score, reasons, service, roi_monthly_usd,"
+            " outreach_draft, model, run_id) VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9)",
+            company_id,
+            key,
+            score.score,
+            score.reasons,
+            score.service,
+            roi,
+            score.outreach_draft,
+            result.model,
+            run_id,
+        )
+        counts["scored"] += 1
+
+    async def _facts(
+        self, conn: Connection, lead: CompanyLead, company_id: int, run_id: int, counts: Counter[str]
+    ) -> SiteFacts | None:
+        """Stored facts, or a fresh fetch and extraction. A missing or broken site is not an error."""
+        stored = await conn.fetchval("SELECT facts FROM enrichments WHERE company_id = $1", company_id)
+        if stored is not None:
+            return SiteFacts.model_validate(stored)
+        if lead.domain is None:
+            return None
+        site = await fetch_site(self._http, lead.domain, self._user_agent)
+        if site is None:
+            return None
+        result = await call(
+            conn,
+            self._llm,
+            purpose=LlmPurpose.EXTRACTION,
+            run_id=run_id,
+            budget_usd=self._budget_usd,
+            system=EXTRACTION_SYSTEM,
+            prompt=f"Website {site.website}:\n\n{site.text}",
+            schema=SiteFacts,
+            effort="low",
+        )
+        facts = result.value.model_copy(
+            update={"public_contacts": keep_company_contacts(result.value.public_contacts)}
+        )
+        await conn.execute(
+            "INSERT INTO enrichments (company_id, website, facts, pages_fetched, content_hash, run_id)"
+            " VALUES ($1, $2, $3, $4, $5, $6)",
+            company_id,
+            site.website,
+            facts.model_dump(),
+            site.pages_fetched,
+            site.content_hash,
+            run_id,
+        )
+        counts["enriched"] += 1
+        return facts

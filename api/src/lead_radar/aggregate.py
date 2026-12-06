@@ -4,7 +4,7 @@ from collections.abc import Iterable, Sequence
 from dataclasses import dataclass
 from urllib.parse import urlsplit
 
-import asyncpg
+from lead_radar.db import Connection
 
 
 @dataclass(frozen=True)
@@ -64,7 +64,15 @@ def is_excluded(org_number: str, names: Sequence[str], patterns: Sequence[str]) 
 
 # Applicant tracking systems host careers pages for many employers, so their domain names nobody.
 _ATS_DOMAINS = frozenset(
-    {"teamtailor.com", "varbi.com", "jobylon.com", "reachmee.com", "visma.com", "hr-manager.net", "workday.com"}
+    {
+        "teamtailor.com",
+        "varbi.com",
+        "jobylon.com",
+        "reachmee.com",
+        "visma.com",
+        "hr-manager.net",
+        "workday.com",
+    }
 )
 
 
@@ -116,11 +124,11 @@ RETURNING id
 """
 
 
-async def load_signals(conn: asyncpg.Connection, lookback_days: int) -> list[SignalRow]:
+async def load_signals(conn: Connection, lookback_days: int) -> list[SignalRow]:
     return [SignalRow(**row) for row in await conn.fetch(_SELECT_SIGNALS, lookback_days)]
 
 
-async def save_companies(conn: asyncpg.Connection, leads: Sequence[CompanyLead]) -> dict[str, int]:
+async def save_companies(conn: Connection, leads: Sequence[CompanyLead]) -> dict[str, int]:
     """Upsert companies, link their signals and return company ids by org number."""
     ids: dict[str, int] = {}
     async with conn.transaction():

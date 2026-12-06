@@ -1,8 +1,8 @@
 from datetime import datetime, timedelta
 
-import asyncpg
 import httpx2
 
+from lead_radar.db import Connection
 from lead_radar.profile import Profile
 from lead_radar.sources.base import RawPosting
 from lead_radar.sources.http import SourceClient
@@ -18,7 +18,7 @@ RETURNING id
 
 
 async def collect(
-    conn: asyncpg.Connection, http: httpx2.AsyncClient, profile: Profile, run_id: int, now: datetime
+    conn: Connection, http: httpx2.AsyncClient, profile: Profile, run_id: int, now: datetime
 ) -> dict[str, int]:
     connector = JobTechConnector([g.id for g in profile.jobtech.occupation_groups], profile.jobtech.max_ads)
     since = now - timedelta(days=profile.jobtech.lookback_days)
@@ -26,7 +26,7 @@ async def collect(
     return {"fetched": len(postings), "new_signals": await insert_signals(conn, postings, run_id)}
 
 
-async def insert_signals(conn: asyncpg.Connection, postings: list[RawPosting], run_id: int) -> int:
+async def insert_signals(conn: Connection, postings: list[RawPosting], run_id: int) -> int:
     """Insert postings not seen before and return how many were new."""
     new = 0
     async with conn.transaction():
