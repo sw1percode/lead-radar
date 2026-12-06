@@ -10,7 +10,7 @@ REMOTE_DIR=lead-radar # relative to the remote user's home
 # Reads one key without sourcing .env: some values, such as HTTP_USER_AGENT, are not valid shell.
 env_value() {
   [[ -f .env ]] || return 0
-  sed -n "s/^$1=\([^[:space:]#]*\).*/\1/p" .env | tail -n 1
+  sed -n "s/^$1=[\"']\{0,1\}\([^\"'[:space:]#]*\).*/\1/p" .env | tail -n 1
 }
 
 DEPLOY_HOST=${DEPLOY_HOST:-$(env_value DEPLOY_HOST)}
@@ -26,26 +26,12 @@ echo "==> Building the dashboard"
 (cd dashboard && pnpm install --frozen-lockfile && pnpm build)
 
 echo "==> Syncing to $target:~/$REMOTE_DIR"
-# Excluded paths are also kept on the server despite --delete, so its .env survives every sync.
+# .gitignore decides what stays local (.env, node_modules, .venv, private notes); the built dashboard is the
+# one ignored path that must ship. Excluded paths also survive --delete, so the server's .env is never removed.
 rsync -az --delete \
-  --exclude .git \
-  --exclude .env \
-  --exclude '.env.*' \
-  --exclude node_modules/ \
-  --exclude .venv/ \
-  --exclude .claude/ \
-  --exclude CLAUDE.local.md \
-  --exclude .omc/ \
-  --exclude .playwright-cli/ \
-  --exclude artifacts/ \
-  --exclude /data/ \
-  --exclude n8n/data/ \
-  --exclude n8n/.export/ \
-  --exclude __pycache__/ \
-  --exclude .pytest_cache/ \
-  --exclude .ruff_cache/ \
-  --exclude .mypy_cache/ \
-  --exclude .DS_Store \
+  --include=/dashboard/dist/ --include='/dashboard/dist/***' \
+  --exclude=/.git --exclude=/.claude/ \
+  --filter=':- .gitignore' \
   ./ "$target:$REMOTE_DIR/"
 
 echo "==> Building and starting the stack"
@@ -64,11 +50,18 @@ if [[ -n $commented ]]; then
   echo "Empty keys with an inline comment in .env (delete the comment or set a value):" $commented >&2
   exit 1
 fi
+# The placeholders are public in .env.example; API_TOKEN guards the public /api writes.
+placeholders=$(grep -oE '^[A-Za-z_][A-Za-z0-9_]*=change-me' .env | cut -d= -f1 || true)
+if [[ -n $placeholders ]]; then
+  echo "Keys still set to a .env.example placeholder:" $placeholders >&2
+  exit 1
+fi
 
 "${compose[@]}" config -q
 "${compose[@]}" build --pull
 # Migrations run inside `up`: the api waits for the one-shot migrate service to exit 0.
-"${compose[@]}" up -d --wait --remove-orphans
+# The timeout turns a service stuck in a restart loop (bad token or key) into a failed deploy.
+"${compose[@]}" up -d --wait --wait-timeout 300 --remove-orphans
 
 "${compose[@]}" exec -T api python -c \
   "import urllib.request; print(urllib.request.urlopen('http://127.0.0.1:8000/health', timeout=5).read().decode())"
