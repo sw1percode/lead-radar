@@ -27,7 +27,7 @@ export function LeadsTable({ page, hotThreshold }: { page: Page<Lead>; hotThresh
             <th scope="col">Score</th>
             <th scope="col">Company</th>
             <th scope="col" className="optional">
-              Country
+              Location
             </th>
             <th scope="col" className="optional">
               Service
@@ -63,18 +63,21 @@ export function LeadsTable({ page, hotThreshold }: { page: Page<Lead>; hotThresh
                     {lead.verdict && (
                       <span className={`pill verdict-${lead.verdict}`}>{verdictLabels[lead.verdict]}</span>
                     )}
-                    {lead.domain && <span className="muted lead-domain">{lead.domain}</span>}
+                    {lead.domain && <span className="muted sub">{lead.domain}</span>}
                     <span className="muted mobile-only">
                       {[
                         lead.service,
-                        lead.country,
+                        lead.city ?? lead.country,
                         `${lead.routine_signal_count} ${lead.routine_signal_count === 1 ? 'role' : 'roles'}`,
                       ]
                         .filter(Boolean)
                         .join(' · ')}
                     </span>
                   </td>
-                  <td className="optional">{lead.country ? countryName(lead.country) : '—'}</td>
+                  <td className="optional">
+                    {lead.city ?? '—'}
+                    <span className="muted sub">{countryName(lead.country)}</span>
+                  </td>
                   <td className="optional">{lead.service ?? '—'}</td>
                   <td className="num">
                     {lead.roi_monthly_usd === null ? '—' : formatUsd(lead.roi_monthly_usd)}

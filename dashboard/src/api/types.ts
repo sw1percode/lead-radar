@@ -26,7 +26,9 @@ export interface Run {
 export interface Lead {
   company_id: number
   name: string
-  country: string | null
+  country: string
+  org_number: string | null
+  city: string | null
   domain: string | null
   score: number | null
   service: string | null

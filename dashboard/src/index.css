@@ -282,7 +282,7 @@ main {
   cursor: pointer;
 }
 
-.lead-domain,
+.sub,
 .mobile-only {
   display: block;
   font-size: 0.85rem;
@@ -565,7 +565,7 @@ main {
   }
 
   .leads .optional,
-  .lead-domain {
+  .sub {
     display: none;
   }
 

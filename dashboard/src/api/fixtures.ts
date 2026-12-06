@@ -5,6 +5,7 @@ import type { Lead, LeadDetail, Page, Run, Signal, Stats } from './types'
 interface Company {
   id: number
   name: string
+  orgNumber: string
   domain: string
   city: string
   industry: string
@@ -22,6 +23,7 @@ const companies: Company[] = [
   {
     id: 42,
     name: 'Nordfrakt AB',
+    orgNumber: '5560000042',
     domain: 'nordfrakt.example',
     city: 'Göteborg',
     industry: 'Logistics',
@@ -41,6 +43,7 @@ const companies: Company[] = [
   {
     id: 57,
     name: 'Vasa Bygghandel AB',
+    orgNumber: '5560000057',
     domain: 'vasabygg.example',
     city: 'Västerås',
     industry: 'Wholesale',
@@ -54,6 +57,7 @@ const companies: Company[] = [
   {
     id: 63,
     name: 'Kronlund Redovisning AB',
+    orgNumber: '5560000063',
     domain: 'kronlund.example',
     city: 'Stockholm',
     industry: 'Accounting',
@@ -67,12 +71,13 @@ const companies: Company[] = [
   {
     id: 71,
     name: 'Älvdal Energi AB',
+    orgNumber: '5560000071',
     domain: 'alvdalenergi.example',
     city: 'Umeå',
     industry: 'Utilities',
     size: '200-500',
     score: 71,
-    service: 'AI agents',
+    service: 'AI agent',
     roi: 2100,
     roles: ['Kundservicemedarbetare', 'Kundservicemedarbetare, vikariat'],
     otherRoles: ['Elnätsingenjör'],
@@ -81,6 +86,7 @@ const companies: Company[] = [
   {
     id: 88,
     name: 'Sörmark Medical AB',
+    orgNumber: '5560000088',
     domain: 'sormark.example',
     city: 'Uppsala',
     industry: 'Healthcare supplies',
@@ -94,6 +100,7 @@ const companies: Company[] = [
   {
     id: 93,
     name: 'Ljusbo Fastigheter AB',
+    orgNumber: '5560000093',
     domain: 'ljusbo.example',
     city: 'Malmö',
     industry: 'Real estate',
@@ -109,12 +116,13 @@ const companies: Company[] = [
   {
     id: 101,
     name: 'Tallvik E-handel AB',
+    orgNumber: '5560000101',
     domain: 'tallvik.example',
     city: 'Jönköping',
     industry: 'E-commerce',
     size: '10-20',
     score: 47,
-    service: 'AI agents',
+    service: 'AI agent',
     roi: 650,
     roles: ['Kundtjänst e-handel'],
     reasons: ['Small team, one support role'],
@@ -122,6 +130,7 @@ const companies: Company[] = [
   {
     id: 117,
     name: 'Hamnstad Logistik AB',
+    orgNumber: '5560000117',
     domain: 'hamnstad.example',
     city: 'Helsingborg',
     industry: 'Logistics',
@@ -162,6 +171,8 @@ function leadOf(company: Company): Lead {
     company_id: company.id,
     name: company.name,
     country: 'SE',
+    org_number: company.orgNumber,
+    city: company.city,
     domain: company.domain,
     score: company.score,
     service: company.service,

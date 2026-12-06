@@ -15,7 +15,6 @@ export function LeadDetail({ companyId }: { companyId: number }) {
 
 function DetailBody({ lead }: { lead: Detail }) {
   const facts = lead.enrichment?.facts
-  const cities = [...new Set(lead.signals.map((s) => s.location).filter((l): l is string => Boolean(l)))]
   const contacts = facts?.public_contacts ?? []
 
   return (
@@ -37,10 +36,12 @@ function DetailBody({ lead }: { lead: Detail }) {
         <dl className="facts">
           <dt>Industry</dt>
           <dd>{facts?.industry ?? '—'}</dd>
+          <dt>Org number</dt>
+          <dd>{lead.org_number ?? '—'}</dd>
           <dt>Size</dt>
           <dd>{facts?.size ?? '—'}</dd>
           <dt>City</dt>
-          <dd>{cities.join(', ') || '—'}</dd>
+          <dd>{lead.city ?? '—'}</dd>
           <dt>Website</dt>
           <dd>
             {lead.enrichment?.website ? (
