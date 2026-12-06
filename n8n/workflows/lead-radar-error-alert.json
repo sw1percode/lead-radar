@@ -1,0 +1,109 @@
+{
+  "id": "LRerrorhandler01",
+  "name": "Lead Radar — error alert",
+  "description": null,
+  "active": false,
+  "nodes": [
+    {
+      "id": "76903235-4027-538e-bf66-e32b34cbf0f1",
+      "name": "On workflow error",
+      "type": "n8n-nodes-base.errorTrigger",
+      "typeVersion": 1,
+      "position": [
+        0,
+        300
+      ],
+      "parameters": {}
+    },
+    {
+      "id": "82a08ba1-6939-548e-8745-8b1d251f29dc",
+      "name": "Config",
+      "type": "n8n-nodes-base.set",
+      "typeVersion": 3.4,
+      "position": [
+        220,
+        300
+      ],
+      "parameters": {
+        "assignments": {
+          "assignments": [
+            {
+              "id": "67ffde2e-ba06-53c7-af1d-137fefbea738",
+              "name": "airtable_base_id",
+              "value": "SET_ME",
+              "type": "string"
+            },
+            {
+              "id": "5c35876f-348b-508b-a510-dce2b5821027",
+              "name": "telegram_chat_id",
+              "value": "SET_ME",
+              "type": "string"
+            }
+          ]
+        },
+        "options": {}
+      }
+    },
+    {
+      "id": "7602a7f9-f12c-5666-a77d-5541f2207839",
+      "name": "Alert in Telegram",
+      "type": "n8n-nodes-base.telegram",
+      "typeVersion": 1.2,
+      "position": [
+        440,
+        300
+      ],
+      "parameters": {
+        "chatId": "={{ $json.telegram_chat_id }}",
+        "text": "=⚠️ <b>{{ $('On workflow error').first().json.workflow.name }}</b> failed\nNode: {{ $('On workflow error').first().json.execution.lastNodeExecuted }}\n{{ $('On workflow error').first().json.execution.error.message }}",
+        "additionalFields": {
+          "parse_mode": "HTML",
+          "appendAttribution": false
+        }
+      },
+      "credentials": {
+        "telegramApi": {
+          "name": "Telegram"
+        }
+      }
+    }
+  ],
+  "connections": {
+    "On workflow error": {
+      "main": [
+        [
+          {
+            "node": "Config",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Config": {
+      "main": [
+        [
+          {
+            "node": "Alert in Telegram",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    }
+  },
+  "settings": {
+    "executionOrder": "v1",
+    "timezone": "Europe/Kyiv"
+  },
+  "staticData": null,
+  "meta": null,
+  "nodeGroups": [],
+  "versionCounter": 1,
+  "sourceWorkflowId": null,
+  "tags": [],
+  "versionMetadata": {
+    "name": null,
+    "description": null
+  }
+}

@@ -1,0 +1,355 @@
+{
+  "id": "LRtgcallback0001",
+  "name": "Lead Radar — telegram callback",
+  "description": null,
+  "active": false,
+  "nodes": [
+    {
+      "id": "670e4451-e7f5-5cb5-8c01-7a9483eaff67",
+      "name": "Telegram button",
+      "type": "n8n-nodes-base.telegramTrigger",
+      "typeVersion": 1.1,
+      "position": [
+        0,
+        300
+      ],
+      "parameters": {
+        "updates": [
+          "callback_query"
+        ],
+        "additionalFields": {}
+      },
+      "credentials": {
+        "telegramApi": {
+          "name": "Telegram"
+        }
+      },
+      "webhookId": "cf354763-eba4-5a01-bcaa-31de5bc1966e"
+    },
+    {
+      "id": "47495fa7-62ca-5672-89a1-2c32549f5dbd",
+      "name": "Parse button",
+      "type": "n8n-nodes-base.set",
+      "typeVersion": 3.4,
+      "position": [
+        220,
+        300
+      ],
+      "parameters": {
+        "assignments": {
+          "assignments": [
+            {
+              "id": "8020a9b1-1bb6-524d-bd3a-e44cc51427ae",
+              "name": "verdict",
+              "value": "={{ $json.callback_query.data.split(':')[0] }}",
+              "type": "string"
+            },
+            {
+              "id": "89df9254-1d44-537a-88d1-fcad54f8be33",
+              "name": "company_id",
+              "value": "={{ Number($json.callback_query.data.split(':')[1]) }}",
+              "type": "number"
+            }
+          ]
+        },
+        "options": {}
+      }
+    },
+    {
+      "id": "8564a46a-db6c-5cec-9603-5c27cfde61a7",
+      "name": "Save feedback",
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.2,
+      "position": [
+        440,
+        300
+      ],
+      "parameters": {
+        "method": "POST",
+        "url": "=http://api:8000/api/feedback",
+        "authentication": "genericCredentialType",
+        "genericAuthType": "httpHeaderAuth",
+        "options": {
+          "timeout": 60000
+        },
+        "sendBody": true,
+        "specifyBody": "json",
+        "jsonBody": "={\"company_id\": {{ $json.company_id }}, \"verdict\": \"{{ $json.verdict }}\", \"channel\": \"telegram\", \"external_id\": \"{{ $('Telegram button').first().json.callback_query.id }}\"}"
+      },
+      "credentials": {
+        "httpHeaderAuth": {
+          "name": "Lead Radar API"
+        }
+      },
+      "retryOnFail": true,
+      "maxTries": 3,
+      "waitBetweenTries": 5000
+    },
+    {
+      "id": "73ed9863-15be-567c-aeb0-56f6e1937ecf",
+      "name": "Get lead",
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.2,
+      "position": [
+        660,
+        300
+      ],
+      "parameters": {
+        "method": "GET",
+        "url": "=http://api:8000/api/leads/{{ $json.company_id }}",
+        "authentication": "genericCredentialType",
+        "genericAuthType": "httpHeaderAuth",
+        "options": {
+          "timeout": 60000
+        }
+      },
+      "credentials": {
+        "httpHeaderAuth": {
+          "name": "Lead Radar API"
+        }
+      },
+      "retryOnFail": true,
+      "maxTries": 3,
+      "waitBetweenTries": 5000
+    },
+    {
+      "id": "7d52e45e-5369-549f-b5fc-53f4c6f6f4b4",
+      "name": "Airtable status",
+      "type": "n8n-nodes-base.set",
+      "typeVersion": 3.4,
+      "position": [
+        880,
+        300
+      ],
+      "parameters": {
+        "assignments": {
+          "assignments": [
+            {
+              "id": "dd846a46-aad4-555e-9438-b541356f472b",
+              "name": "Org number",
+              "value": "={{ $json.org_number }}",
+              "type": "string"
+            },
+            {
+              "id": "51d139b4-ed96-542c-886a-72e4ba7673b2",
+              "name": "Status",
+              "value": "={{ {take: 'Take', not_ours: 'Not ours'}[$json.verdict] ?? 'New' }}",
+              "type": "string"
+            }
+          ]
+        },
+        "options": {}
+      }
+    },
+    {
+      "id": "82a08ba1-6939-548e-8745-8b1d251f29dc",
+      "name": "Config",
+      "type": "n8n-nodes-base.set",
+      "typeVersion": 3.4,
+      "position": [
+        880,
+        500
+      ],
+      "parameters": {
+        "assignments": {
+          "assignments": [
+            {
+              "id": "67ffde2e-ba06-53c7-af1d-137fefbea738",
+              "name": "airtable_base_id",
+              "value": "SET_ME",
+              "type": "string"
+            },
+            {
+              "id": "5c35876f-348b-508b-a510-dce2b5821027",
+              "name": "telegram_chat_id",
+              "value": "SET_ME",
+              "type": "string"
+            }
+          ]
+        },
+        "options": {}
+      }
+    },
+    {
+      "id": "c5b10067-0e06-5839-995d-5be3fa6407b4",
+      "name": "Update Airtable status",
+      "type": "n8n-nodes-base.airtable",
+      "typeVersion": 2.1,
+      "position": [
+        1100,
+        300
+      ],
+      "parameters": {
+        "operation": "upsert",
+        "base": {
+          "__rl": true,
+          "mode": "id",
+          "value": "={{ $('Config').first().json.airtable_base_id }}"
+        },
+        "table": {
+          "__rl": true,
+          "mode": "name",
+          "value": "Leads"
+        },
+        "columns": {
+          "mappingMode": "autoMapInputData",
+          "value": {},
+          "matchingColumns": [
+            "Org number"
+          ],
+          "schema": []
+        },
+        "options": {
+          "typecast": true
+        }
+      },
+      "credentials": {
+        "airtableTokenApi": {
+          "name": "Airtable"
+        }
+      },
+      "retryOnFail": true,
+      "maxTries": 3,
+      "waitBetweenTries": 5000
+    },
+    {
+      "id": "2ae9e15f-eaa9-5fa5-8636-a290c0894a66",
+      "name": "Answer button",
+      "type": "n8n-nodes-base.telegram",
+      "typeVersion": 1.2,
+      "position": [
+        1320,
+        300
+      ],
+      "parameters": {
+        "resource": "callback",
+        "queryId": "={{ $('Telegram button').first().json.callback_query.id }}",
+        "additionalFields": {
+          "text": "Збережено"
+        }
+      },
+      "credentials": {
+        "telegramApi": {
+          "name": "Telegram"
+        }
+      }
+    },
+    {
+      "id": "72f5666a-39a7-5666-8457-6ec2978e4e49",
+      "name": "Mark message",
+      "type": "n8n-nodes-base.telegram",
+      "typeVersion": 1.2,
+      "position": [
+        1540,
+        300
+      ],
+      "parameters": {
+        "resource": "message",
+        "operation": "editMessageText",
+        "chatId": "={{ $('Telegram button').first().json.callback_query.message.chat.id }}",
+        "messageId": "={{ $('Telegram button').first().json.callback_query.message.message_id }}",
+        "text": "={{ $('Telegram button').first().json.callback_query.message.text }}\n\n{{ $('Parse button').first().json.verdict === 'take' ? '✅ Беру' : '❌ Не наш' }}",
+        "additionalFields": {}
+      },
+      "credentials": {
+        "telegramApi": {
+          "name": "Telegram"
+        }
+      }
+    }
+  ],
+  "connections": {
+    "Telegram button": {
+      "main": [
+        [
+          {
+            "node": "Parse button",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Parse button": {
+      "main": [
+        [
+          {
+            "node": "Save feedback",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Save feedback": {
+      "main": [
+        [
+          {
+            "node": "Get lead",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Get lead": {
+      "main": [
+        [
+          {
+            "node": "Airtable status",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Airtable status": {
+      "main": [
+        [
+          {
+            "node": "Update Airtable status",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Update Airtable status": {
+      "main": [
+        [
+          {
+            "node": "Answer button",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Answer button": {
+      "main": [
+        [
+          {
+            "node": "Mark message",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    }
+  },
+  "settings": {
+    "executionOrder": "v1",
+    "timezone": "Europe/Kyiv",
+    "errorWorkflow": "LRerrorhandler01"
+  },
+  "staticData": null,
+  "meta": null,
+  "nodeGroups": [],
+  "versionCounter": 1,
+  "sourceWorkflowId": null,
+  "tags": [],
+  "versionMetadata": {
+    "name": null,
+    "description": null
+  }
+}

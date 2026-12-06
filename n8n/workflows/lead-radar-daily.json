@@ -1,0 +1,693 @@
+{
+  "id": "LRdailypipeline1",
+  "name": "Lead Radar — daily",
+  "description": null,
+  "active": false,
+  "nodes": [
+    {
+      "id": "7a7e003e-29d2-51c0-92a3-6cd0fc26001f",
+      "name": "Every day 08:00",
+      "type": "n8n-nodes-base.scheduleTrigger",
+      "typeVersion": 1.2,
+      "position": [
+        0,
+        200
+      ],
+      "parameters": {
+        "rule": {
+          "interval": [
+            {
+              "field": "cronExpression",
+              "expression": "0 8 * * *"
+            }
+          ]
+        }
+      },
+      "notes": "cron 0 8 * * * in Europe/Kyiv"
+    },
+    {
+      "id": "dbb41038-c2ad-5b1b-afd1-63e185782022",
+      "name": "Run manually",
+      "type": "n8n-nodes-base.manualTrigger",
+      "typeVersion": 1,
+      "position": [
+        0,
+        400
+      ],
+      "parameters": {}
+    },
+    {
+      "id": "82a08ba1-6939-548e-8745-8b1d251f29dc",
+      "name": "Config",
+      "type": "n8n-nodes-base.set",
+      "typeVersion": 3.4,
+      "position": [
+        220,
+        300
+      ],
+      "parameters": {
+        "assignments": {
+          "assignments": [
+            {
+              "id": "67ffde2e-ba06-53c7-af1d-137fefbea738",
+              "name": "airtable_base_id",
+              "value": "SET_ME",
+              "type": "string"
+            },
+            {
+              "id": "5c35876f-348b-508b-a510-dce2b5821027",
+              "name": "telegram_chat_id",
+              "value": "SET_ME",
+              "type": "string"
+            }
+          ]
+        },
+        "options": {}
+      }
+    },
+    {
+      "id": "a6b3a934-b177-59f0-b2f9-bab73800a91b",
+      "name": "Collect postings",
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.2,
+      "position": [
+        440,
+        300
+      ],
+      "parameters": {
+        "method": "POST",
+        "url": "=http://api:8000/api/runs",
+        "authentication": "genericCredentialType",
+        "genericAuthType": "httpHeaderAuth",
+        "options": {
+          "timeout": 600000
+        },
+        "sendBody": true,
+        "specifyBody": "json",
+        "jsonBody": "={\"kind\": \"collect\", \"idempotency_key\": \"collect-{{ $now.setZone('Europe/Kyiv').toFormat('yyyy-MM-dd') }}\"}"
+      },
+      "credentials": {
+        "httpHeaderAuth": {
+          "name": "Lead Radar API"
+        }
+      },
+      "retryOnFail": true,
+      "maxTries": 3,
+      "waitBetweenTries": 5000
+    },
+    {
+      "id": "7a56ca40-649d-5b25-961c-3eddb8ffe026",
+      "name": "Score leads",
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.2,
+      "position": [
+        660,
+        300
+      ],
+      "parameters": {
+        "method": "POST",
+        "url": "=http://api:8000/api/runs",
+        "authentication": "genericCredentialType",
+        "genericAuthType": "httpHeaderAuth",
+        "options": {
+          "timeout": 900000
+        },
+        "sendBody": true,
+        "specifyBody": "json",
+        "jsonBody": "={\"kind\": \"process\", \"idempotency_key\": \"process-{{ $now.setZone('Europe/Kyiv').toFormat('yyyy-MM-dd') }}\"}"
+      },
+      "credentials": {
+        "httpHeaderAuth": {
+          "name": "Lead Radar API"
+        }
+      },
+      "retryOnFail": true,
+      "maxTries": 3,
+      "waitBetweenTries": 5000
+    },
+    {
+      "id": "750652ef-8f23-5cba-9086-517c4131758f",
+      "name": "Run succeeded?",
+      "type": "n8n-nodes-base.if",
+      "typeVersion": 2.2,
+      "position": [
+        880,
+        300
+      ],
+      "parameters": {
+        "conditions": {
+          "options": {
+            "caseSensitive": true,
+            "leftValue": "",
+            "typeValidation": "strict",
+            "version": 2
+          },
+          "conditions": [
+            {
+              "id": "run-ok",
+              "leftValue": "={{ $json.status === 'succeeded' && $('Collect postings').first().json.status === 'succeeded' }}",
+              "rightValue": "",
+              "operator": {
+                "type": "boolean",
+                "operation": "true",
+                "singleValue": true
+              }
+            }
+          ],
+          "combinator": "and"
+        },
+        "options": {}
+      }
+    },
+    {
+      "id": "12264f2a-6161-52a4-be82-b89c558e4115",
+      "name": "Fail run",
+      "type": "n8n-nodes-base.stopAndError",
+      "typeVersion": 1,
+      "position": [
+        1100,
+        460
+      ],
+      "parameters": {
+        "errorMessage": "=collect: {{ $('Collect postings').first().json.error ?? 'ok' }}; process: {{ $json.error ?? 'ok' }}"
+      }
+    },
+    {
+      "id": "9e9a0e83-c0a1-5f12-a599-19fe8d98a9df",
+      "name": "Get scored leads",
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.2,
+      "position": [
+        1100,
+        200
+      ],
+      "parameters": {
+        "method": "GET",
+        "url": "=http://api:8000/api/leads",
+        "authentication": "genericCredentialType",
+        "genericAuthType": "httpHeaderAuth",
+        "options": {
+          "timeout": 60000
+        },
+        "sendQuery": true,
+        "queryParameters": {
+          "parameters": [
+            {
+              "name": "min_score",
+              "value": "0"
+            },
+            {
+              "name": "changed_since",
+              "value": "={{ $json.started_at }}"
+            },
+            {
+              "name": "limit",
+              "value": "50"
+            }
+          ]
+        }
+      },
+      "credentials": {
+        "httpHeaderAuth": {
+          "name": "Lead Radar API"
+        }
+      },
+      "retryOnFail": true,
+      "maxTries": 3,
+      "waitBetweenTries": 5000
+    },
+    {
+      "id": "d423df80-406e-5168-8e6b-70787f597281",
+      "name": "One item per lead",
+      "type": "n8n-nodes-base.splitOut",
+      "typeVersion": 1,
+      "position": [
+        1320,
+        200
+      ],
+      "parameters": {
+        "fieldToSplitOut": "items",
+        "options": {}
+      }
+    },
+    {
+      "id": "270c92f0-0187-5022-b8db-31e70bbff0a5",
+      "name": "Get lead details",
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.2,
+      "position": [
+        1540,
+        200
+      ],
+      "parameters": {
+        "method": "GET",
+        "url": "=http://api:8000/api/leads/{{ $json.company_id }}",
+        "authentication": "genericCredentialType",
+        "genericAuthType": "httpHeaderAuth",
+        "options": {
+          "timeout": 60000
+        }
+      },
+      "credentials": {
+        "httpHeaderAuth": {
+          "name": "Lead Radar API"
+        }
+      },
+      "retryOnFail": true,
+      "maxTries": 3,
+      "waitBetweenTries": 5000
+    },
+    {
+      "id": "7cdf1c4d-5031-5a47-813c-982f7ea28c57",
+      "name": "Airtable fields",
+      "type": "n8n-nodes-base.set",
+      "typeVersion": 3.4,
+      "position": [
+        1760,
+        200
+      ],
+      "parameters": {
+        "assignments": {
+          "assignments": [
+            {
+              "id": "0187bfb5-0cab-5832-bdf3-dd6876603988",
+              "name": "Company",
+              "value": "={{ $json.name }}",
+              "type": "string"
+            },
+            {
+              "id": "dd846a46-aad4-555e-9438-b541356f472b",
+              "name": "Org number",
+              "value": "={{ $json.org_number }}",
+              "type": "string"
+            },
+            {
+              "id": "6b4c8c9a-9d4a-5e15-b37d-07b10a09272b",
+              "name": "City",
+              "value": "={{ $json.city ?? '' }}",
+              "type": "string"
+            },
+            {
+              "id": "e169c3ac-f38d-58f3-826d-9d53b47a2599",
+              "name": "Website",
+              "value": "={{ $json.enrichment?.website ?? ($json.domain ? 'https://' + $json.domain : '') }}",
+              "type": "string"
+            },
+            {
+              "id": "852a8b82-0815-5b11-a737-add110dfdb61",
+              "name": "Contacts",
+              "value": "={{ ($json.enrichment?.facts?.public_contacts ?? []).join(', ') }}",
+              "type": "string"
+            },
+            {
+              "id": "609bf6e4-2562-5295-85ba-8316ea746455",
+              "name": "Industry",
+              "value": "={{ $json.enrichment?.facts?.industry ?? '' }}",
+              "type": "string"
+            },
+            {
+              "id": "c4e7a681-1c0b-5e71-960d-f4e13f8f9840",
+              "name": "Open roles",
+              "value": "={{ [...new Set($json.signals.map(s => s.title))].join('; ') }}",
+              "type": "string"
+            },
+            {
+              "id": "abcdadba-ec97-5061-bd08-3ce9d68deec2",
+              "name": "Signals count",
+              "value": "={{ $json.signal_count }}",
+              "type": "number"
+            },
+            {
+              "id": "5701b51f-5e03-5c46-a332-eaac1f913844",
+              "name": "Score",
+              "value": "={{ $json.score }}",
+              "type": "number"
+            },
+            {
+              "id": "79b0e69a-72af-51e1-9cde-c0062a737cb4",
+              "name": "Service",
+              "value": "={{ $json.service }}",
+              "type": "string"
+            },
+            {
+              "id": "c0d01bed-15e1-5d66-a3be-e115017eb2d2",
+              "name": "ROI USD/month",
+              "value": "={{ $json.roi_monthly_usd }}",
+              "type": "number"
+            },
+            {
+              "id": "caf1eb60-5538-5494-828d-bac76e1b989d",
+              "name": "Reasons",
+              "value": "={{ $json.reasons.join('\\n') }}",
+              "type": "string"
+            },
+            {
+              "id": "d132265b-89ad-5163-bbe6-c86f804b8ae5",
+              "name": "Outreach draft",
+              "value": "={{ $json.outreach_draft }}",
+              "type": "string"
+            },
+            {
+              "id": "b4bc6e73-8f2f-514d-ab5f-09e294ac96fa",
+              "name": "Ad links",
+              "value": "={{ $json.signals.map(s => s.url).join('\\n') }}",
+              "type": "string"
+            },
+            {
+              "id": "51d139b4-ed96-542c-886a-72e4ba7673b2",
+              "name": "Status",
+              "value": "={{ {take: 'Take', not_ours: 'Not ours'}[$json.verdict] ?? 'New' }}",
+              "type": "string"
+            },
+            {
+              "id": "9d445cba-b292-5cdd-9fcc-13997c199b35",
+              "name": "Run id",
+              "value": "={{ $('Score leads').first().json.id }}",
+              "type": "number"
+            }
+          ]
+        },
+        "options": {}
+      }
+    },
+    {
+      "id": "5b0a7d05-cd80-5612-838c-2cf0d7cc0a7b",
+      "name": "Upsert into Airtable",
+      "type": "n8n-nodes-base.airtable",
+      "typeVersion": 2.1,
+      "position": [
+        1980,
+        200
+      ],
+      "parameters": {
+        "operation": "upsert",
+        "base": {
+          "__rl": true,
+          "mode": "id",
+          "value": "={{ $('Config').first().json.airtable_base_id }}"
+        },
+        "table": {
+          "__rl": true,
+          "mode": "name",
+          "value": "Leads"
+        },
+        "columns": {
+          "mappingMode": "autoMapInputData",
+          "value": {},
+          "matchingColumns": [
+            "Org number"
+          ],
+          "schema": []
+        },
+        "options": {
+          "typecast": true
+        }
+      },
+      "credentials": {
+        "airtableTokenApi": {
+          "name": "Airtable"
+        }
+      },
+      "retryOnFail": true,
+      "maxTries": 3,
+      "waitBetweenTries": 5000
+    },
+    {
+      "id": "01784d46-d772-53f2-9d34-4de997b8aace",
+      "name": "Get top 5 new leads",
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.2,
+      "position": [
+        2200,
+        200
+      ],
+      "parameters": {
+        "method": "GET",
+        "url": "=http://api:8000/api/leads",
+        "authentication": "genericCredentialType",
+        "genericAuthType": "httpHeaderAuth",
+        "options": {
+          "timeout": 60000
+        },
+        "sendQuery": true,
+        "queryParameters": {
+          "parameters": [
+            {
+              "name": "min_score",
+              "value": "0"
+            },
+            {
+              "name": "verdict",
+              "value": "none"
+            },
+            {
+              "name": "limit",
+              "value": "5"
+            },
+            {
+              "name": "scored_since",
+              "value": "={{ $('Score leads').first().json.started_at }}"
+            }
+          ]
+        }
+      },
+      "credentials": {
+        "httpHeaderAuth": {
+          "name": "Lead Radar API"
+        }
+      },
+      "retryOnFail": true,
+      "maxTries": 3,
+      "waitBetweenTries": 5000,
+      "executeOnce": true
+    },
+    {
+      "id": "cb360fca-87a9-5327-b81a-00ff42a9084c",
+      "name": "Top 5",
+      "type": "n8n-nodes-base.splitOut",
+      "typeVersion": 1,
+      "position": [
+        2420,
+        200
+      ],
+      "parameters": {
+        "fieldToSplitOut": "items",
+        "options": {}
+      }
+    },
+    {
+      "id": "3f106dea-c15a-57d1-ba2e-d863ba487b4c",
+      "name": "Send to Telegram",
+      "type": "n8n-nodes-base.telegram",
+      "typeVersion": 1.2,
+      "position": [
+        2640,
+        200
+      ],
+      "parameters": {
+        "chatId": "={{ $('Config').first().json.telegram_chat_id }}",
+        "text": "=<b>{{ $json.name }}</b> · {{ $json.city ?? '' }}\nScore <b>{{ $json.score }}</b> · {{ $json.service }}\nROI ≈ ${{ Math.round($json.roi_monthly_usd ?? 0) }}/міс (оцінка)\n{{ $json.routine_signal_count }} рутинних вакансій · {{ $json.domain ? 'https://' + $json.domain : 'сайт невідомий' }}",
+        "replyMarkup": "inlineKeyboard",
+        "inlineKeyboard": {
+          "rows": [
+            {
+              "row": {
+                "buttons": [
+                  {
+                    "text": "✅ Беру",
+                    "additionalFields": {
+                      "callback_data": "=take:{{ $json.company_id }}"
+                    }
+                  },
+                  {
+                    "text": "❌ Не наш",
+                    "additionalFields": {
+                      "callback_data": "=not_ours:{{ $json.company_id }}"
+                    }
+                  }
+                ]
+              }
+            }
+          ]
+        },
+        "additionalFields": {
+          "parse_mode": "HTML",
+          "appendAttribution": false,
+          "disable_web_page_preview": true
+        }
+      },
+      "credentials": {
+        "telegramApi": {
+          "name": "Telegram"
+        }
+      }
+    }
+  ],
+  "connections": {
+    "Every day 08:00": {
+      "main": [
+        [
+          {
+            "node": "Config",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Run manually": {
+      "main": [
+        [
+          {
+            "node": "Config",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Config": {
+      "main": [
+        [
+          {
+            "node": "Collect postings",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Collect postings": {
+      "main": [
+        [
+          {
+            "node": "Score leads",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Score leads": {
+      "main": [
+        [
+          {
+            "node": "Run succeeded?",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Get scored leads": {
+      "main": [
+        [
+          {
+            "node": "One item per lead",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "One item per lead": {
+      "main": [
+        [
+          {
+            "node": "Get lead details",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Get lead details": {
+      "main": [
+        [
+          {
+            "node": "Airtable fields",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Airtable fields": {
+      "main": [
+        [
+          {
+            "node": "Upsert into Airtable",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Upsert into Airtable": {
+      "main": [
+        [
+          {
+            "node": "Get top 5 new leads",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Get top 5 new leads": {
+      "main": [
+        [
+          {
+            "node": "Top 5",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Top 5": {
+      "main": [
+        [
+          {
+            "node": "Send to Telegram",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Run succeeded?": {
+      "main": [
+        [
+          {
+            "node": "Get scored leads",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "Fail run",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    }
+  },
+  "settings": {
+    "executionOrder": "v1",
+    "timezone": "Europe/Kyiv",
+    "errorWorkflow": "LRerrorhandler01"
+  },
+  "staticData": null,
+  "meta": null,
+  "nodeGroups": [],
+  "versionCounter": 1,
+  "sourceWorkflowId": null,
+  "tags": [],
+  "versionMetadata": {
+    "name": null,
+    "description": null
+  }
+}
