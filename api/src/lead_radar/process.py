@@ -10,7 +10,8 @@ from lead_radar.aggregate import CompanyLead, aggregate, load_signals, save_comp
 from lead_radar.db import Connection
 from lead_radar.domain import LlmPurpose
 from lead_radar.enrich import EXTRACTION_SYSTEM, SiteFacts, fetch_site, keep_company_contacts
-from lead_radar.llm import LlmClient, LlmError, call
+from lead_radar.llm.base import LLMClient, LLMError
+from lead_radar.llm.usage import recorded_complete
 from lead_radar.profile import Profile
 from lead_radar.roi import monthly_roi_usd
 from lead_radar.scoring import SCORING_SYSTEM, LeadScore, input_hash, scoring_prompt, validated
@@ -26,7 +27,8 @@ class Pipeline:
         self,
         pool: asyncpg.Pool,
         http: httpx2.AsyncClient,
-        llm: LlmClient,
+        llm: LLMClient,
+        model: str,
         profile: Profile,
         budget_usd: Decimal,
         user_agent: str,
@@ -34,6 +36,7 @@ class Pipeline:
         self._pool = pool
         self._http = http
         self._llm = llm
+        self._model = model
         self._profile = profile
         self._budget_usd = budget_usd
         self._user_agent = user_agent
@@ -50,7 +53,7 @@ class Pipeline:
             async with semaphore, self._pool.acquire() as conn:
                 try:
                     await self._enrich_and_score(conn, lead, company_ids[lead.org_number], run_id, counts)
-                except LlmError as exc:
+                except LLMError as exc:
                     logger.warning("lead %s skipped: %s", lead.org_number, exc)
                     counts["skipped"] += 1
 
@@ -71,12 +74,12 @@ class Pipeline:
     ) -> None:
         facts = await self._facts(conn, lead, company_id, run_id, counts)
         prompt = scoring_prompt(lead, facts, roi := monthly_roi_usd(lead, self._profile), self._profile)
-        key = input_hash(self._llm.model, prompt)
+        key = input_hash(self._model, prompt)
         if await conn.fetchval(
             "SELECT 1 FROM scores WHERE company_id = $1 AND input_hash = $2", company_id, key
         ):
             return
-        result = await call(
+        result = await recorded_complete(
             conn,
             self._llm,
             purpose=LlmPurpose.SCORING,
@@ -85,9 +88,8 @@ class Pipeline:
             system=SCORING_SYSTEM,
             prompt=prompt,
             schema=LeadScore,
-            effort="medium",
         )
-        score = validated(result.value, self._profile)
+        score = validated(result.output, self._profile)
         await conn.execute(
             "INSERT INTO scores (company_id, input_hash, score, reasons, service, roi_monthly_usd,"
             " outreach_draft, model, run_id) VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9)",
@@ -115,7 +117,7 @@ class Pipeline:
         site = await fetch_site(self._http, lead.domain, self._user_agent)
         if site is None:
             return None
-        result = await call(
+        result = await recorded_complete(
             conn,
             self._llm,
             purpose=LlmPurpose.EXTRACTION,
@@ -124,10 +126,9 @@ class Pipeline:
             system=EXTRACTION_SYSTEM,
             prompt=f"Website {site.website}:\n\n{site.text}",
             schema=SiteFacts,
-            effort="low",
         )
-        facts = result.value.model_copy(
-            update={"public_contacts": keep_company_contacts(result.value.public_contacts)}
+        facts = result.output.model_copy(
+            update={"public_contacts": keep_company_contacts(result.output.public_contacts)}
         )
         await conn.execute(
             "INSERT INTO enrichments (company_id, website, facts, pages_fetched, content_hash, run_id)"

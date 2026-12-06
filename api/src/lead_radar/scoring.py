@@ -5,7 +5,7 @@ from pydantic import BaseModel, Field
 
 from lead_radar.aggregate import CompanyLead
 from lead_radar.enrich import SiteFacts
-from lead_radar.llm import LlmError
+from lead_radar.llm.base import LLMOutputError
 from lead_radar.profile import Profile
 
 SCORING_SYSTEM = (
@@ -55,10 +55,10 @@ def validated(score: LeadScore, profile: Profile) -> LeadScore:
     """Structured output fixes the shape, not the values, so ranges and the service are checked here."""
     service = next((s for s in profile.services if s.lower() == score.service.strip().lower()), None)
     if service is None:
-        raise LlmError(f"unknown service {score.service!r}")
+        raise LLMOutputError(f"unknown service {score.service!r}")
     reasons = [r.strip() for r in score.reasons if r.strip()][:3]
     if not reasons or not score.outreach_draft.strip():
-        raise LlmError("empty reasons or outreach draft")
+        raise LLMOutputError("empty reasons or outreach draft")
     return LeadScore(
         score=min(max(score.score, 0), 100),
         reasons=reasons,

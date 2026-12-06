@@ -20,10 +20,15 @@ x-api: &api
     HTTP_USER_AGENT: ${HTTP_USER_AGENT:?set in .env}
     LLM_PROVIDER: ${LLM_PROVIDER:-anthropic}
     ANTHROPIC_API_KEY: ${ANTHROPIC_API_KEY:-}
-    ANTHROPIC_MODEL: ${ANTHROPIC_MODEL:-}
+    ANTHROPIC_MODEL: ${ANTHROPIC_MODEL:-claude-sonnet-5-5}
     OPENAI_API_KEY: ${OPENAI_API_KEY:-}
     OPENAI_MODEL: ${OPENAI_MODEL:-}
+    LLM_PRICE_INPUT_USD: ${LLM_PRICE_INPUT_USD:-}
+    LLM_PRICE_OUTPUT_USD: ${LLM_PRICE_OUTPUT_USD:-}
     LLM_MONTHLY_BUDGET_USD: ${LLM_MONTHLY_BUDGET_USD:-10}
+    PROFILE_PATH: /app/profiles/robomate.yaml
+  volumes:
+    - ./profiles:/app/profiles:ro
 
 services:
   postgres:

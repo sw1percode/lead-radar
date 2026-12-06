@@ -9,7 +9,7 @@ from pydantic import BaseModel
 from lead_radar import db
 from lead_radar.api import AppState, router
 from lead_radar.config import Settings, configure_logging, get_settings
-from lead_radar.llm import ClaudeClient
+from lead_radar.llm.factory import build_llm
 from lead_radar.process import Pipeline
 from lead_radar.profile import load_profile
 from lead_radar.sources.http import http_client
@@ -23,12 +23,11 @@ async def lifespan(app: FastAPI) -> AsyncGenerator[None]:
     settings = get_settings()
     configure_logging(settings)
     profile = load_profile(settings.profile_path)
-    api_key = settings.anthropic_api_key.get_secret_value() if settings.anthropic_api_key else ""
-    llm = ClaudeClient(api_key, settings.anthropic_model)
     pool = await db.create_pool(settings.database_url.get_secret_value())
     async with pool, http_client(settings.http_user_agent) as http:
+        llm, model = build_llm(settings, http)
         pipeline = Pipeline(
-            pool, http, llm, profile, settings.llm_monthly_budget_usd, settings.http_user_agent
+            pool, http, llm, model, profile, settings.llm_monthly_budget_usd, settings.http_user_agent
         )
         app.state.lead_radar = AppState(pool=pool, http=http, profile=profile, pipeline=pipeline)
         yield
