@@ -69,7 +69,14 @@ def test_aggregate_drops_non_buyers(profile: Profile, org: str, name: str) -> No
 
 @pytest.mark.parametrize(
     ("url", "domain"),
-    [("https://www.Acme.se/jobs", "acme.se"), ("acme.se", "acme.se"), ("", None), ("localhost", None)],
+    [
+        ("https://www.Acme.se/jobs", "acme.se"),
+        ("acme.se", "acme.se"),
+        ("https://ledigajobb.acme.se", "acme.se"),
+        ("https://acme.teamtailor.com", None),
+        ("", None),
+        ("localhost", None),
+    ],
 )
 def test_domain_of(url: str, domain: str | None) -> None:
     assert domain_of(url) == domain

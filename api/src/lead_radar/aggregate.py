@@ -62,11 +62,22 @@ def is_excluded(org_number: str, names: Sequence[str], patterns: Sequence[str]) 
     return any(p.lower() in name.lower() for name in names for p in patterns)
 
 
+# Applicant tracking systems host careers pages for many employers, so their domain names nobody.
+_ATS_DOMAINS = frozenset(
+    {"teamtailor.com", "varbi.com", "jobylon.com", "reachmee.com", "visma.com", "hr-manager.net", "workday.com"}
+)
+
+
 def domain_of(url: str | None) -> str | None:
+    """The registrable domain of an employer URL, so `ledigajobb.acme.se` becomes `acme.se`."""
     if not url:
         return None
     host = urlsplit(url if "//" in url else f"//{url}").hostname
-    return host.removeprefix("www.") if host and "." in host else None
+    if not host or "." not in host:
+        return None
+    # Two labels are enough for Swedish employers (.se, .com, .nu); co.uk-style suffixes are rare here.
+    domain = ".".join(host.split(".")[-2:])
+    return None if domain in _ATS_DOMAINS else domain
 
 
 def name_key(name: str) -> str:

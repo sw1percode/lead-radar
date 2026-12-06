@@ -17,8 +17,9 @@ sek_to_usd: 0.105 # fixed rate, not live
 # Not buyers: the public sector (org numbers starting with 2, plus these names) and staffing agencies,
 # which advertise for clients we cannot see. Case-insensitive substrings of the employer name.
 exclude_name_patterns:
-  [kommun, region, myndighet, landsting, länsstyrelse, förvaltning, bemanning, rekrytering, staffing,
-   studentconsulting, adecco, manpower, randstad, academic work, proffice, snabb jobb, uniflex, poolia]
+  [kommun, region, myndighet, landsting, länsstyrelse, förvaltning, bemann, rekrytering, staffing,
+   consulting, personal ab, adecco, manpower, experis, randstad, academic work, proffice, snabb jobb,
+   uniflex, poolia, bravura, middlepoint, perido, lernia, jobandtalent, sjr in sweden, oio]
 
 jobtech:
   lookback_days: 14
