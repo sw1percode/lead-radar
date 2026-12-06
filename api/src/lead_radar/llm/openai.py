@@ -1,5 +1,7 @@
 """OpenAI adapter (LLM_PROVIDER=openai): Chat Completions with a JSON-schema response format."""
 
+import re
+
 import httpx2
 from pydantic import BaseModel, ValidationError
 
@@ -62,7 +64,7 @@ class OpenAIClient:
             # Pydantic schemas do not guarantee. The answer is validated against the schema below instead.
             "response_format": {
                 "type": "json_schema",
-                "json_schema": {"name": schema.__name__, "schema": schema.model_json_schema()},
+                "json_schema": {"name": _schema_name(schema), "schema": schema.model_json_schema()},
             },
             "max_completion_tokens": self._max_output_tokens,
         }
@@ -73,7 +75,7 @@ class OpenAIClient:
         headers = {"Authorization": f"Bearer {self._api_key}"}
         try:
             response = await self._http.post(API_URL, json=body, headers=headers, timeout=TIMEOUT_S)
-        except httpx2.TransportError as exc:
+        except httpx2.RequestError as exc:
             raise LLMProviderError(f"openai: {type(exc).__name__}") from exc
         if response.is_error:
             raise LLMProviderError(f"openai: HTTP {response.status_code}: {_error_message(response)}")
@@ -90,6 +92,8 @@ class OpenAIClient:
             raise LLMOutputError(f"openai refused: {choice.message.refusal}")
         if choice.finish_reason == "length":
             raise LLMOutputError(f"openai: output cut at {self._max_output_tokens} tokens")
+        if choice.finish_reason == "content_filter":
+            raise LLMOutputError("openai: output blocked by the content filter")
         try:
             output = schema.model_validate_json(choice.message.content or "")
         except ValidationError as exc:
@@ -102,6 +106,11 @@ class OpenAIClient:
             output_tokens=usage.completion_tokens,
             cost_usd=self._price.cost(usage.prompt_tokens, usage.completion_tokens),
         )
+
+
+def _schema_name(schema: type[BaseModel]) -> str:
+    # OpenAI accepts ^[a-zA-Z0-9_-]{1,64}$; a generic model is named like "Page[Lead]".
+    return re.sub(r"[^a-zA-Z0-9_-]", "_", schema.__name__)[:64]
 
 
 def _error_message(response: httpx2.Response) -> str:
