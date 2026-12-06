@@ -32,6 +32,7 @@ node_modules/
 # --- n8n local volume / exports before sanitizing ---
 n8n/data/
 n8n/.export/
+n8n/.import/
 
 # --- Claude Code: personal / local-only ---
 CLAUDE.local.md
