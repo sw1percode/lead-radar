@@ -9,7 +9,7 @@ import asyncpg
 from mcp.server.mcpserver import MCPServer
 from mcp.server.mcpserver.exceptions import ToolError
 from mcp.types import ToolAnnotations
-from pydantic import BaseModel, Field
+from pydantic import BaseModel, BeforeValidator, Field
 
 from lead_radar import queries
 from lead_radar.db import Connection
@@ -70,7 +70,11 @@ def build_server(base: LeadBase) -> MCPServer:
         query: Annotated[
             str | None, Field(description="Text in the company name, domain, city or service")
         ] = None,
-        country: Annotated[Country | None, Field(description="ISO alpha-2 country code, e.g. SE")] = None,
+        country: Annotated[
+            Country | None,
+            BeforeValidator(lambda v: v.upper() if isinstance(v, str) else v),
+            Field(description="ISO alpha-2 country code, e.g. SE"),
+        ] = None,
         min_score: Annotated[int | None, Field(ge=0, le=100, description="Lowest score to include")] = None,
         service: Annotated[str | None, Field(description="Matching agency service, e.g. RPA")] = None,
         limit: Annotated[int, Field(ge=1, le=100)] = 20,
@@ -78,7 +82,12 @@ def build_server(base: LeadBase) -> MCPServer:
         """Find leads, best score first. `total` counts every match, `items` holds the first `limit`."""
         filters = queries.LeadFilters(min_score=min_score, country=country)
         async with base.connect() as conn:
-            leads, _ = await queries.list_leads(conn, filters, SCAN_LIMIT, 0)
+            if not query and not service:
+                items, total = await queries.list_leads(conn, filters, limit, 0)
+                return LeadPage(items=items, total=total)
+            leads, scanned = await queries.list_leads(conn, filters, SCAN_LIMIT, 0)
+        if scanned > SCAN_LIMIT:
+            raise ToolError(f"{scanned} leads match the SQL filters; narrow them with country or min_score")
         found = [lead for lead in leads if matches(lead, query, service)]
         return LeadPage(items=found[:limit], total=len(found))
 

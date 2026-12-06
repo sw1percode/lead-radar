@@ -9,7 +9,7 @@ from mcp import Client
 
 from lead_radar import queries
 from lead_radar.db import Connection
-from lead_radar.domain import Source
+from lead_radar.domain import RunKind, Source
 from lead_radar.mcp.server import SCAN_LIMIT, LeadBase, build_server, read_only
 
 NOW = datetime(2026, 12, 6, 6, 3, 40, tzinfo=UTC)
@@ -73,14 +73,26 @@ async def test_tools_are_read_only(client: Client) -> None:
     assert all(tool.annotations and tool.annotations.read_only_hint for tool in tools)
 
 
-async def test_search_passes_sql_filters(client: Client, list_leads: AsyncMock) -> None:
-    async with client:
-        await client.call_tool("search_leads", {"country": "SE", "min_score": 70})
+async def test_search_without_text_pages_in_sql(client: Client, list_leads: AsyncMock) -> None:
+    list_leads.return_value = (LEADS[:2], 37)
 
-    conn, filters, limit, offset = list_leads.call_args.args
-    assert conn is CONN
-    assert filters == queries.LeadFilters(min_score=70, country="SE")
-    assert (limit, offset) == (SCAN_LIMIT, 0)
+    async with client:
+        result = await client.call_tool("search_leads", {"country": "se", "min_score": 70, "limit": 2})
+
+    list_leads.assert_awaited_once_with(CONN, queries.LeadFilters(min_score=70, country="SE"), 2, 0)
+    assert result.structured_content is not None
+    assert result.structured_content["total"] == 37
+
+
+async def test_search_with_text_scans_up_to_the_limit(client: Client, list_leads: AsyncMock) -> None:
+    async with client:
+        await client.call_tool("search_leads", {"query": "ab"})
+        list_leads.return_value = (LEADS, SCAN_LIMIT + 1)
+        too_many = await client.call_tool("search_leads", {"query": "ab"})
+
+    assert list_leads.call_args.args[2:] == (SCAN_LIMIT, 0)
+    assert too_many.is_error
+    assert "narrow them" in str(too_many.content)
 
 
 async def test_search_filters_text_and_service_case_insensitively(
@@ -137,13 +149,25 @@ async def test_get_lead_unknown_id_is_a_tool_error(client: Client, monkeypatch: 
 
 
 async def test_stats_uses_profile_and_budget(client: Client, monkeypatch: pytest.MonkeyPatch) -> None:
-    stats = AsyncMock(side_effect=RuntimeError("stop"))
+    result_stats = queries.Stats(
+        agency="Robomate",
+        hot_threshold=70,
+        funnel=queries.Funnel(
+            signals=340, routine_signals=128, companies=61, enriched=40, scored=40, hot=12, taken=3
+        ),
+        signals_by_source=[queries.SourceCount(source=Source.JOBTECH, count=340)],
+        signals_by_country=[queries.CountryCount(country="SE", count=340)],
+        llm_cost=queries.LlmCost(month_usd=1.84, budget_usd=10.0, by_purpose=[], by_day=[]),
+        last_runs={RunKind.COLLECT: None, RunKind.PROCESS: None},
+    )
+    stats = AsyncMock(return_value=result_stats)
     monkeypatch.setattr(queries, "stats", stats)
 
     async with client:
-        await client.call_tool("stats", {})
+        result = await client.call_tool("stats", {})
 
     stats.assert_awaited_once_with(CONN, "Robomate", 70, 10.0)
+    assert result.structured_content == result_stats.model_dump(mode="json")
 
 
 async def test_read_only_opens_a_read_only_transaction() -> None:
