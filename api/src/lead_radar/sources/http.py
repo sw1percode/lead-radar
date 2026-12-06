@@ -1,7 +1,7 @@
 import asyncio
 import logging
 import time
-from collections.abc import Mapping
+from collections.abc import Sequence
 
 import httpx2
 
@@ -30,11 +30,11 @@ class SourceClient:
         self._min_interval_s = min_interval_s
         self._last_request_at = float("-inf")
 
-    async def get(self, url: str, params: Mapping[str, str | int] | None = None) -> httpx2.Response:
+    async def get(self, url: str, params: Sequence[tuple[str, str | int]] = ()) -> httpx2.Response:
         for attempt in range(1, MAX_ATTEMPTS + 1):
             await self._throttle()
             try:
-                response = await self._http.get(url, params=params)
+                response = await self._http.get(url, params=tuple(params))
             except httpx2.TransportError as exc:
                 if attempt == MAX_ATTEMPTS:
                     raise SourceHttpError(f"{url}: {type(exc).__name__}") from exc

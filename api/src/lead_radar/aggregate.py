@@ -1,0 +1,145 @@
+import re
+from collections import Counter, defaultdict
+from collections.abc import Iterable, Sequence
+from dataclasses import dataclass
+from urllib.parse import urlsplit
+
+from lead_radar.db import Connection
+
+
+@dataclass(frozen=True)
+class SignalRow:
+    org_number: str
+    company_name: str
+    title: str
+    url: str
+    location: str | None
+    company_url: str | None
+    role_id: str | None
+    role: str | None
+    vacancies: int
+    is_routine: bool
+
+
+@dataclass(frozen=True)
+class CompanyLead:
+    org_number: str
+    name: str
+    city: str | None
+    domain: str | None
+    signals: tuple[SignalRow, ...]
+
+    @property
+    def routine_signal_count(self) -> int:
+        return sum(s.is_routine for s in self.signals)
+
+    @property
+    def vacancies(self) -> int:
+        return sum(s.vacancies for s in self.signals if s.is_routine)
+
+    @property
+    def roles(self) -> list[str]:
+        return [role for role, _ in Counter(s.role or s.title for s in self.signals).most_common()]
+
+
+def aggregate(signals: Iterable[SignalRow], exclude_name_patterns: Sequence[str]) -> list[CompanyLead]:
+    """Group signals by org number, drop non-buyers, and rank by routine roles, then vacancies."""
+    by_org: dict[str, list[SignalRow]] = defaultdict(list)
+    for signal in signals:
+        by_org[signal.org_number].append(signal)
+    leads = [
+        _lead(org, rows)
+        for org, rows in by_org.items()
+        if not is_excluded(org, [r.company_name for r in rows], exclude_name_patterns)
+    ]
+    return sorted(leads, key=lambda c: (-c.routine_signal_count, -c.vacancies, c.name))
+
+
+def is_excluded(org_number: str, names: Sequence[str], patterns: Sequence[str]) -> bool:
+    # Swedish org numbers starting with 2 belong to the state, regions and municipalities.
+    if org_number.startswith("2"):
+        return True
+    return any(p.lower() in name.lower() for name in names for p in patterns)
+
+
+# Applicant tracking systems host careers pages for many employers, so their domain names nobody.
+_ATS_DOMAINS = frozenset(
+    {
+        "teamtailor.com",
+        "varbi.com",
+        "jobylon.com",
+        "reachmee.com",
+        "visma.com",
+        "hr-manager.net",
+        "workday.com",
+    }
+)
+
+
+def domain_of(url: str | None) -> str | None:
+    """The registrable domain of an employer URL, so `ledigajobb.acme.se` becomes `acme.se`."""
+    if not url:
+        return None
+    host = urlsplit(url if "//" in url else f"//{url}").hostname
+    if not host or "." not in host:
+        return None
+    # Two labels are enough for Swedish employers (.se, .com, .nu); co.uk-style suffixes are rare here.
+    domain = ".".join(host.split(".")[-2:])
+    return None if domain in _ATS_DOMAINS else domain
+
+
+def name_key(name: str) -> str:
+    return re.sub(r"\s+", " ", re.sub(r"\b(ab|publ)\b|[^\w\s]", " ", name.lower())).strip()
+
+
+def _lead(org_number: str, rows: list[SignalRow]) -> CompanyLead:
+    return CompanyLead(
+        org_number=org_number,
+        name=_most_common(r.company_name for r in rows) or org_number,
+        city=_most_common(r.location for r in rows),
+        domain=_most_common(domain_of(r.company_url) for r in rows),
+        signals=tuple(rows),
+    )
+
+
+def _most_common(values: Iterable[str | None]) -> str | None:
+    counts = Counter(v for v in values if v)
+    return counts.most_common(1)[0][0] if counts else None
+
+
+_SELECT_SIGNALS = """
+SELECT org_number, company_name, title, url, location, company_url, role_id, role, vacancies,
+       coalesce(is_routine, false) AS is_routine
+FROM signals
+WHERE org_number IS NOT NULL AND coalesce(posted_at, collected_at) > now() - make_interval(days => $1)
+"""
+
+_UPSERT_COMPANY = """
+INSERT INTO companies (name, name_key, country, domain, org_number, city)
+VALUES ($1, $2, 'SE', $3, $4, $5)
+ON CONFLICT (org_number) DO UPDATE
+SET name = EXCLUDED.name, name_key = EXCLUDED.name_key, city = EXCLUDED.city,
+    domain = coalesce(companies.domain, EXCLUDED.domain)
+RETURNING id
+"""
+
+
+async def load_signals(conn: Connection, lookback_days: int) -> list[SignalRow]:
+    return [SignalRow(**row) for row in await conn.fetch(_SELECT_SIGNALS, lookback_days)]
+
+
+async def save_companies(conn: Connection, leads: Sequence[CompanyLead]) -> dict[str, int]:
+    """Upsert companies, link their signals and return company ids by org number."""
+    ids: dict[str, int] = {}
+    async with conn.transaction():
+        for lead in leads:
+            company_id: int = await conn.fetchval(
+                _UPSERT_COMPANY, lead.name, name_key(lead.name), lead.domain, lead.org_number, lead.city
+            )
+            await conn.execute(
+                "UPDATE signals SET company_id = $1 WHERE org_number = $2 AND company_id IS DISTINCT FROM $1",
+                company_id,
+                lead.org_number,
+            )
+            ids[lead.org_number] = company_id
+    return ids

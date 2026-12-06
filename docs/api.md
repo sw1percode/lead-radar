@@ -102,6 +102,8 @@ Sorted by `score` descending, unscored last, then `latest_signal_at` descending.
       "company_id": 42,
       "name": "Nordfrakt AB",
       "country": "SE",
+      "org_number": "5560000002",
+      "city": "Göteborg",
       "domain": "nordfrakt.se",
       "score": 84,
       "service": "Document processing",
@@ -119,6 +121,7 @@ Sorted by `score` descending, unscored last, then `latest_signal_at` descending.
 }
 ```
 
+`org_number` (Swedish orgnr, the Airtable upsert key) and `city` may be `null`.
 `score`, `service`, `roi_monthly_usd` and `scored_at` come from the latest score and are `null` until the
 company is scored. `verdict` is the latest feedback. `changed_at` is the latest of the company's update,
 its latest score and its latest feedback.
