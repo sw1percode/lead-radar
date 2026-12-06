@@ -2,7 +2,8 @@
 """Strip instance-specific and sensitive data from n8n workflow exports.
 
 Credential ids, pinData (may hold real records), meta.instanceId and public webhook
-hosts are removed; credential names stay so n8n relinks them on import.
+hosts are removed; credential names stay so n8n relinks them on import. Values of a node named
+`Config` (instance settings such as a Telegram chat id) are reset to a placeholder.
 Stdlib only: runs from pre-commit, CI and Claude Code hooks without a venv.
 """
 
@@ -28,6 +29,8 @@ VOLATILE_TOP_LEVEL_KEYS = (
 )
 WEBHOOK_URL_RE = re.compile(r"https?://(?!localhost\b|127\.0\.0\.1\b)[^/\s\"']+/(webhook(?:-test)?)/")
 WEBHOOK_PLACEHOLDER = r"https://example.invalid/\1/"
+CONFIG_NODE = "Config"
+CONFIG_PLACEHOLDER = "SET_ME"
 
 
 class SanitizeError(Exception):
@@ -49,6 +52,8 @@ def sanitize_workflow(workflow: dict[str, Any]) -> dict[str, Any]:
 
 
 def _sanitize_node(node: dict[str, Any]) -> dict[str, Any]:
+    if node.get("name") == CONFIG_NODE:
+        node = _reset_config(node)
     credentials = node.get("credentials")
     if not isinstance(credentials, dict):
         return node
@@ -57,6 +62,18 @@ def _sanitize_node(node: dict[str, Any]) -> dict[str, Any]:
         for cred_type, cred in credentials.items()
     }
     return {**node, "credentials": stripped}
+
+
+def _reset_config(node: dict[str, Any]) -> dict[str, Any]:
+    parameters = node.get("parameters", {})
+    assignments = parameters.get("assignments", {}).get("assignments", [])
+    if not assignments:
+        return node
+    reset = [{**a, "value": CONFIG_PLACEHOLDER} for a in assignments if isinstance(a, dict)]
+    return {
+        **node,
+        "parameters": {**parameters, "assignments": {**parameters["assignments"], "assignments": reset}},
+    }
 
 
 def _replace_webhook_urls(value: Any) -> Any:

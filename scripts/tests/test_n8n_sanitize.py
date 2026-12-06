@@ -71,3 +71,16 @@ def test_invalid_json_is_reported(tmp_path: Path, capsys: pytest.CaptureFixture[
 
     assert n8n_sanitize.main(["--check", str(broken)]) == 1
     assert "invalid JSON" in capsys.readouterr().err
+
+
+def test_resets_config_node_values() -> None:
+    config = {
+        "name": "Config",
+        "parameters": {"assignments": {"assignments": [{"name": "telegram_chat_id", "value": "123"}]}},
+    }
+
+    clean = n8n_sanitize.sanitize_workflow({"nodes": [config]})
+
+    assert clean["nodes"][0]["parameters"]["assignments"]["assignments"] == [
+        {"name": "telegram_chat_id", "value": "SET_ME"}
+    ]
