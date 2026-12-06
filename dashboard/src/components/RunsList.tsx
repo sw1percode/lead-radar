@@ -14,12 +14,15 @@ export function RunsList({ runs }: { runs: Run[] }) {
             {formatDateTime(run.started_at)}
             {run.finished_at && ` · ${formatDuration(run.started_at, run.finished_at)}`}
           </time>
-          <span className="run-stats">
-            {run.error ??
-              Object.entries(run.stats)
+          {run.error ? (
+            <span className="run-stats error">{run.error}</span>
+          ) : (
+            <span className="run-stats">
+              {Object.entries(run.stats)
                 .map(([key, value]) => `${key.replace(/_/g, ' ')} ${value}`)
                 .join(' · ')}
-          </span>
+            </span>
+          )}
         </li>
       ))}
     </ul>

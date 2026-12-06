@@ -65,7 +65,11 @@ export function LeadsTable({ page, hotThreshold }: { page: Page<Lead>; hotThresh
                     )}
                     {lead.domain && <span className="muted lead-domain">{lead.domain}</span>}
                     <span className="muted mobile-only">
-                      {[lead.service, lead.country, `${lead.routine_signal_count} roles`]
+                      {[
+                        lead.service,
+                        lead.country,
+                        `${lead.routine_signal_count} ${lead.routine_signal_count === 1 ? 'role' : 'roles'}`,
+                      ]
                         .filter(Boolean)
                         .join(' · ')}
                     </span>

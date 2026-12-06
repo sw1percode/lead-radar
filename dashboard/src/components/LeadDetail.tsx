@@ -52,12 +52,20 @@ function DetailBody({ lead }: { lead: Detail }) {
             )}
           </dd>
           <dt>Contacts</dt>
-          <dd>{contacts.length ? contacts.map(maskContact).join(', ') : '—'}</dd>
+          <dd>
+            {contacts.length
+              ? contacts.map((contact) => (
+                  <span key={contact} className="contact">
+                    {maskContact(contact)}
+                  </span>
+                ))
+              : '—'}
+          </dd>
         </dl>
       </section>
 
       <section>
-        <h3>Open roles</h3>
+        <h3>Job postings</h3>
         <ul className="signals">
           {lead.signals.map((signal) => (
             <li key={signal.id}>
