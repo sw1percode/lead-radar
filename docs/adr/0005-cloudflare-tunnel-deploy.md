@@ -10,12 +10,15 @@ reach n8n webhooks without logging in.
 
 ## Decision
 A separate `cloudflared` container, in Lead Radar's own compose project and network, connects outbound to
-its own tunnel (`CLOUDFLARE_TUNNEL_TOKEN`). No service publishes a host port in prod. Ingress:
+its own tunnel (`CLOUDFLARE_TUNNEL_TOKEN`). No service publishes a host port in prod. The tunnel sends the
+whole apex host to the dashboard's nginx, which proxies `/api/*` to the API, so the dashboard and its API share
+one origin and need no CORS. Ingress:
 
 | Hostname | Path | Service | Access |
 |---|---|---|---|
-| `useleadradar.dev` | `/api/*` | `api:8000` | public; read endpoints only, writes need `API_TOKEN` |
-| `useleadradar.dev` | everything else | dashboard static files | public |
+| `useleadradar.dev` | all | `dashboard:80` (nginx) | public |
+| ↳ inside nginx | `/api/*` | `api:8000`, path unchanged | public; read endpoints only, writes need `API_TOKEN` |
+| ↳ inside nginx | everything else | dashboard static files | public |
 | `n8n.useleadradar.dev` | all | `n8n:5678` | Cloudflare Access login |
 | `hooks.useleadradar.dev` | `^/webhook/` | `n8n:5678` | public, for Telegram callbacks |
 | `hooks.useleadradar.dev` | anything else | `http_status:404` | — |

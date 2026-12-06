@@ -3,6 +3,10 @@
     "postgres-ro": {
       "command": "bash",
       "args": ["scripts/mcp-postgres.sh"]
+    },
+    "lead-radar": {
+      "command": "bash",
+      "args": ["scripts/mcp-lead-radar.sh"]
     }
   }
 }
