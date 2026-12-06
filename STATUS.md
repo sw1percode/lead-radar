@@ -5,17 +5,17 @@ Legend: ⬜ todo · 🟡 in progress · ✅ done
 | # | Stage | Status |
 |---|-------|--------|
 | 1 | Scaffold: uv project, ruff, pytest, docker-compose (postgres, n8n, api), `.env.example`, Makefile | ✅ |
-| 2 | Domain models + DB schema (companies, signals, enrichments, scores, runs, feedback) + migrations | 🟡 |
+| 2 | Domain models + DB schema (companies, signals, enrichments, scores, runs, feedback) + migrations | ✅ |
 | 3 | Connectors: DOU RSS, JobTech JobSearch (SE), work.ua, robota.ua (ToS/robots check first) | 🟡 |
-| 4 | Normalization, dedup, company aggregation, routine-role rules filter | ⬜ |
-| 5 | Website enrichment (public pages, robots-aware, page cap) + LLM extraction | ⬜ |
-| 6 | LLM layer (Claude + OpenAI adapters, cost tracking) + scoring, ROI, outreach draft, `profiles/robomate.yaml` | ⬜ |
-| 7 | REST API for n8n/dashboard: collect, process, leads, feedback; idempotent runs | ⬜ |
-| 8 | Airtable base schema + batched sync of changed records | ⬜ |
-| 9 | n8n workflows (JSON in repo): schedule pipeline, Telegram digest + buttons, error workflow | ⬜ |
-| 10 | React "Radar" dashboard | ⬜ |
-| 11 | MCP server over the lead base | ⬜ |
-| 12 | Deploy to Oracle VM via our own Cloudflare Tunnel (useleadradar.dev, n8n behind Access, hooks host for /webhook only; `zarko` untouched), real run, README (EN), Loom script (UA) | ⬜ |
+| 4 | Normalization, dedup, company aggregation, routine-role rules filter | ✅ |
+| 5 | Website enrichment (public pages, robots-aware, page cap) + LLM extraction | ✅ |
+| 6 | LLM layer (Claude + OpenAI adapters, cost tracking) + scoring, ROI, outreach draft, `profiles/robomate.yaml` | ✅ |
+| 7 | REST API for n8n/dashboard: collect, process, leads, feedback; idempotent runs | ✅ |
+| 8 | Airtable base schema + batched sync of changed records | 🟡 |
+| 9 | n8n workflows (JSON in repo): schedule pipeline, Telegram digest + buttons, error workflow | 🟡 |
+| 10 | React "Radar" dashboard | 🟡 |
+| 11 | MCP server over the lead base | ✅ |
+| 12 | Deploy to Oracle VM via our own Cloudflare Tunnel (useleadradar.dev, n8n behind Access, hooks host for /webhook only; `zarko` untouched), real run, README (EN), Loom script (UA) | 🟡 |
 
 ## Decisions log
 - 2026-12-03: architecture and scope fixed (see CLAUDE.md).
@@ -27,3 +27,22 @@ Legend: ⬜ todo · 🟡 in progress · ✅ done
 - 2026-12-04: plain SQL migrations with a small runner and a one-shot `migrate` service; the API and migrations
   connect as `lead_radar_app`, the database owner. See [ADR 0006](docs/adr/0006-plain-sql-migrations.md).
 - 2026-12-04: signals keep whitelisted fields only (no raw payloads), since postings carry recruiter contacts.
+- 2026-12-06: JobTech JobSearch is the only live connector (SE, no key). DOU, work.ua and robota.ua are not built:
+  DOU needs a consent check, the other two have no usable official API.
+- 2026-12-06: companies are aggregated by `employer.organization_number`; public sector (org number starting with
+  "2") and staffing agencies (`exclude_name_patterns` in the profile) are dropped.
+- 2026-12-06: ROI is computed in Python from `profiles/robomate.yaml`; the LLM only scores, explains and drafts.
+- 2026-12-06: `LLM_PROVIDER` switches Claude and OpenAI on one `LLMClient` protocol; every call is written to
+  `llm_calls` with its cost and checked against `LLM_MONTHLY_BUDGET_USD`.
+- 2026-12-06: the Airtable `Leads` table is created by `make airtable-schema` (Meta API); n8n upserts by `Org number`.
+- 2026-12-06: n8n workflows live in `n8n/workflows/`; the sanitizer resets the Config node and `make n8n-import`
+  fills it from the local environment file.
+
+## Next steps
+- Stage 3: write ADR 0007 for the dropped sources (DOU, work.ua, robota.ua); confirm the JobTech licence on the
+  official dataset page.
+- Stage 8: the Airtable sync is per record (about 450 calls a month); switch to batches of 10 changed records.
+- Stage 9: create the n8n credentials (`Lead Radar API`, `Airtable`, `Telegram`) and run the daily workflow once
+  live. The Telegram callback needs a public HTTPS webhook (`hooks.useleadradar.dev`), so it works only after deploy.
+- Stage 10: check the dashboard against real leads from a running stack.
+- Stage 12: deploy, prod run, Loom script (UA).
