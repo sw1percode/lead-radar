@@ -3,13 +3,13 @@ import secrets
 from collections.abc import AsyncIterator
 from dataclasses import dataclass
 from datetime import UTC, datetime
-from typing import Annotated, Literal
+from typing import Annotated, Literal, Self
 
 import asyncpg
 import httpx2
 from fastapi import APIRouter, Depends, HTTPException, Query, Request, Response, status
 from fastapi.security import HTTPAuthorizationCredentials, HTTPBearer
-from pydantic import BaseModel, Field
+from pydantic import BaseModel, Field, model_validator
 
 from lead_radar import queries, runs
 from lead_radar.collect import collect
@@ -71,6 +71,12 @@ class RunRequest(BaseModel):
     idempotency_key: str = Field(min_length=1, max_length=200)
     # Process runs only: reuse stored enrichments and cached scores, fetch no sites (a re-score).
     stored_only: bool = False
+
+    @model_validator(mode="after")
+    def _stored_only_is_for_process(self) -> Self:
+        if self.stored_only and self.kind != RunKind.PROCESS:
+            raise ValueError("stored_only applies to process runs only")
+        return self
 
 
 @router.post("/runs", dependencies=[Depends(require_token)])

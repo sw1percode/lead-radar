@@ -6,7 +6,7 @@ from decimal import Decimal
 import asyncpg
 import httpx2
 
-from lead_radar.aggregate import CompanyLead, aggregate, load_signals, save_companies
+from lead_radar.aggregate import CompanyLead, aggregate, load_signals, refresh_exclusions, save_companies
 from lead_radar.db import Connection
 from lead_radar.domain import LlmPurpose
 from lead_radar.enrich import EXTRACTION_SYSTEM, SiteFacts, fetch_site, keep_company_contacts
@@ -45,12 +45,14 @@ class Pipeline:
         """Aggregate stored signals, then enrich and score the top clients.
 
         With `fetch_sites=False` only stored enrichments and cached scores are used, so a re-run costs no site
-        fetches or extraction calls; a lead whose scoring input changed is still scored once.
+        fetches or extraction calls; a lead whose scoring input changed is still scored once. A lead without
+        stored facts is scored without them, and again once a normal run adds them.
         """
         async with self._pool.acquire() as conn:
             signals = await load_signals(conn, self._profile.jobtech.lookback_days)
             leads = aggregate(signals, self._profile.exclusion_rules)
             company_ids = await save_companies(conn, leads)
+            await refresh_exclusions(conn, self._profile.exclusion_rules)
         clients = [lead for lead in leads if lead.excluded_reason is None]
         counts: Counter[str] = Counter()
         semaphore = asyncio.Semaphore(CONCURRENCY)

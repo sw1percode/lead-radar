@@ -144,3 +144,11 @@ def test_roi_stops_at_the_company_cap(profile: Profile) -> None:
     [lead] = aggregate(ads, profile.exclusion_rules)
 
     assert monthly_roi_usd(lead, profile) == Decimal(profile.roi_limits.company_cap_usd)
+
+
+def test_short_exclusion_patterns_match_whole_words_only(profile: Profile) -> None:
+    [radio] = aggregate([signal("5560000009", "Radio Nord AB")], profile.exclusion_rules)
+    [oio] = aggregate([signal("5560000010", "OIO Sweden AB")], profile.exclusion_rules)
+
+    assert radio.excluded_reason is None
+    assert oio.excluded_reason == "Known non-client: oio"

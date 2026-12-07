@@ -1,3 +1,4 @@
+import re
 from collections.abc import Sequence
 
 from lead_radar.profile import ExclusionRule
@@ -11,6 +12,13 @@ def exclusion_reason(org_number: str, names: Sequence[str], rules: Sequence[Excl
     lowered = [name.lower() for name in names]
     for rule in rules:
         for pattern in rule.name_patterns:
-            if any(pattern.lower() in name for name in lowered):
+            if any(_matches(pattern.lower(), name) for name in lowered):
                 return f"{rule.reason}: {pattern}"
     return None
+
+
+def _matches(pattern: str, name: str) -> bool:
+    # Short patterns ("oio", "sitel") must start a word, or they hit unrelated names such as "Radio AB".
+    if len(pattern) <= 5:
+        return re.search(rf"(?<!\w){re.escape(pattern)}", name) is not None
+    return pattern in name

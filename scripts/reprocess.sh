@@ -11,6 +11,7 @@ docker compose exec -T api python - "$key" <<'PY'
 import json
 import os
 import sys
+import urllib.error
 import urllib.request
 
 body = {"kind": "process", "idempotency_key": sys.argv[1], "stored_only": True}
@@ -19,8 +20,11 @@ request = urllib.request.Request(
     data=json.dumps(body).encode(),
     headers={"Authorization": f"Bearer {os.environ['API_TOKEN']}", "Content-Type": "application/json"},
 )
-with urllib.request.urlopen(request, timeout=900) as response:
-    run = json.load(response)
+try:
+    with urllib.request.urlopen(request, timeout=900) as response:
+        run = json.load(response)
+except urllib.error.HTTPError as exc:
+    sys.exit(f"HTTP {exc.code}: {exc.read().decode()[:300]}")
 print(json.dumps({k: run[k] for k in ("id", "status", "stats", "error")}, indent=2))
 sys.exit(0 if run["status"] == "succeeded" else 1)
 PY

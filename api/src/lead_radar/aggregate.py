@@ -122,6 +122,21 @@ async def load_signals(conn: Connection, lookback_days: int) -> list[SignalRow]:
     return [SignalRow(**row) for row in await conn.fetch(_SELECT_SIGNALS, lookback_days)]
 
 
+async def refresh_exclusions(conn: Connection, rules: Sequence[ExclusionRule]) -> None:
+    """Re-flag every stored company from all its signals, not only those inside the lookback window."""
+    rows = await conn.fetch(
+        "SELECT org_number, array_agg(DISTINCT company_name) AS names FROM signals "
+        "WHERE org_number IS NOT NULL GROUP BY org_number"
+    )
+    for row in rows:
+        await conn.execute(
+            "UPDATE companies SET excluded_reason = $2 "
+            "WHERE org_number = $1 AND excluded_reason IS DISTINCT FROM $2",
+            row["org_number"],
+            exclusion_reason(row["org_number"], row["names"], rules),
+        )
+
+
 async def save_companies(conn: Connection, leads: Sequence[CompanyLead]) -> dict[str, int]:
     """Upsert companies (flagged excluded or not), link their signals and return ids by org number."""
     ids: dict[str, int] = {}
