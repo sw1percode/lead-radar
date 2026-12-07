@@ -33,7 +33,7 @@ export function LeadsTable({ page, hotThreshold }: { page: Page<Lead>; hotThresh
               Service
             </th>
             <th scope="col" className="num">
-              ROI / month
+              Est. ROI / month
             </th>
             <th scope="col" className="num optional">
               Open roles

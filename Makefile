@@ -7,7 +7,7 @@ DASH := cd dashboard &&
 
 .DEFAULT_GOAL := help
 .PHONY: help env install up down logs ps test test-scripts test-api test-dash lint lint-scripts lint-api lint-dash \
-	build-dash fmt check-integrations airtable-schema mcp n8n-export n8n-import deploy
+	build-dash fmt check-integrations airtable-schema mcp n8n-export n8n-import deploy reprocess
 
 help: ## Show available targets
 	@grep -E '^[a-z0-9-]+:.*?## ' $(MAKEFILE_LIST) | awk 'BEGIN {FS = ":.*?## "}; {printf "  \033[36m%-12s\033[0m %s\n", $$1, $$2}'
@@ -74,6 +74,9 @@ n8n-export: ## Export workflows from local n8n, sanitize into n8n/workflows/
 
 n8n-import: ## Import n8n/workflows/*.json into local n8n
 	./scripts/n8n-import.sh
+
+reprocess: ## Re-score stored companies with the current profile (no JobTech calls, no site fetches)
+	./scripts/reprocess.sh
 
 deploy: ## Build, sync and start the prod stack on DEPLOY_HOST (see docs/deploy.md)
 	./scripts/deploy.sh

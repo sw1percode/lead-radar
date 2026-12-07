@@ -43,7 +43,12 @@ FIELDS = [
     _int("Signals count"),
     _int("Score"),
     _select("Service", SERVICES),
-    {"name": "ROI USD/month", "type": "currency", "options": {"precision": 0, "symbol": "$"}},
+    {
+        "name": "ROI USD/month",
+        "type": "currency",
+        "options": {"precision": 0, "symbol": "$"},
+        "description": "Estimate of the automatable payroll, capped per company. Not a quote.",
+    },
     _long("Reasons"),
     _long("Outreach draft"),
     _long("Ad links"),

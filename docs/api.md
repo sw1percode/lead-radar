@@ -46,6 +46,9 @@ enriches and scores whatever is new. n8n runs them in that order.
 {"kind": "collect", "idempotency_key": "collect-2026-12-06"}
 ```
 
+`process` also takes `"stored_only": true` (default `false`): no site fetches, only stored enrichments and cached
+scores are used. `make reprocess` sends it to re-score stored companies after a profile change.
+
 Runs synchronously and returns the run when it ends. A run that fails is still `200` with
 `status: "failed"`; n8n branches on `status`.
 
@@ -68,7 +71,7 @@ Runs synchronously and returns the run when it ends. A run that fails is still `
 ```
 
 `stats` keys by kind: `collect` → `fetched`, `new_signals`; `process` → `routine_signals`,
-`companies_touched`, `enriched`, `scored`, `llm_calls`. Counts are integers.
+`companies_touched` (clients only), `excluded`, `enriched`, `scored`, `skipped`, `llm_calls`. Counts are integers.
 
 ### `GET /api/runs`
 
@@ -122,6 +125,8 @@ Sorted by `score` descending, unscored last, then `latest_signal_at` descending.
 ```
 
 `org_number` (Swedish orgnr, the Airtable upsert key) and `city` may be `null`.
+`roi_monthly_usd` is an estimate (unique roles, capped per ad and per company; ADR 0008), not a quote.
+Companies flagged as non-clients (contact centres, staffing, public sector) are not listed.
 `score`, `service`, `roi_monthly_usd` and `scored_at` come from the latest score and are `null` until the
 company is scored. `verdict` is the latest feedback. `changed_at` is the latest of the company's update,
 its latest score and its latest feedback.
