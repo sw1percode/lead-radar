@@ -63,7 +63,7 @@ jobs:
           cache-dependency-path: dashboard/pnpm-lock.yaml
       - run: pnpm --dir dashboard install --frozen-lockfile
       - run: make lint-dash test-dash build-dash
-      - uses: actions/upload-artifact@v4
+      - uses: actions/upload-artifact@v7
         with:
           name: dashboard-dist
           path: dashboard/dist
@@ -76,7 +76,7 @@ jobs:
     needs: dashboard
     steps:
       - uses: actions/checkout@v7
-      - uses: actions/download-artifact@v4
+      - uses: actions/download-artifact@v8
         with:
           name: dashboard-dist
           path: dashboard/dist
