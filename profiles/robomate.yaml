@@ -8,7 +8,7 @@ services:
   - CRM/ERP integration
   - AI agent
   - RPA
-hot_threshold: 70
+hot_threshold: 55 # calibrated on the first 159 scored leads: only 70+ left the list empty
 top_n: 15
 
 # ROI = monthly salary (SEK, estimate) x employer cost factor x automation share x vacancies, then to USD.
