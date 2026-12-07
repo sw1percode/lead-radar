@@ -32,7 +32,7 @@
       "type": "n8n-nodes-base.set",
       "typeVersion": 3.4,
       "position": [
-        220,
+        330,
         300
       ],
       "parameters": {
@@ -74,7 +74,7 @@
         },
         "sendBody": true,
         "specifyBody": "json",
-        "jsonBody": "={\"company_id\": {{ $json.company_id }}, \"verdict\": \"{{ $json.verdict }}\", \"channel\": \"telegram\", \"external_id\": \"{{ $('Telegram button').first().json.callback_query.id }}\"}"
+        "jsonBody": "={{ JSON.stringify({ company_id: $json.company_id, verdict: $json.verdict, channel: 'telegram', external_id: $('Telegram button').first().json.callback_query.id }) }}"
       },
       "credentials": {
         "httpHeaderAuth": {
@@ -147,8 +147,8 @@
       "type": "n8n-nodes-base.set",
       "typeVersion": 3.4,
       "position": [
-        880,
-        500
+        110,
+        300
       ],
       "parameters": {
         "assignments": {
@@ -167,7 +167,8 @@
             }
           ]
         },
-        "options": {}
+        "options": {},
+        "includeOtherFields": true
       }
     },
     {
@@ -263,7 +264,7 @@
       "main": [
         [
           {
-            "node": "Parse button",
+            "node": "Config",
             "type": "main",
             "index": 0
           }
@@ -330,6 +331,17 @@
         [
           {
             "node": "Mark message",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Config": {
+      "main": [
+        [
+          {
+            "node": "Parse button",
             "type": "main",
             "index": 0
           }
