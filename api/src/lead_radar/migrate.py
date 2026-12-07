@@ -27,7 +27,9 @@ class Migration:
 
 
 def load_migrations(directory: Path = MIGRATIONS_DIR) -> list[Migration]:
-    migrations = [Migration(path.stem, path.read_text()) for path in directory.glob("*.sql")]
+    migrations = sorted(
+        (Migration(path.stem, path.read_text()) for path in directory.glob("*.sql")), key=lambda m: m.version
+    )
     if not migrations:
         raise MigrationError(f"no migrations in {directory}")
     return migrations

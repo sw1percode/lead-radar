@@ -69,6 +69,7 @@ class Company(DomainModel):
     domain: str | None
     org_number: str | None
     city: str | None
+    excluded_reason: str | None = None
     created_at: datetime
     updated_at: datetime
 
