@@ -2,7 +2,7 @@ name: CI
 
 on:
   push:
-    branches: [master]
+    branches: [main, master]
   pull_request:
 
 permissions:
@@ -39,8 +39,15 @@ jobs:
       - uses: astral-sh/setup-uv@v10
         with:
           enable-cache: true
+          cache-dependency-glob: api/uv.lock
       - run: uv sync --locked --project api
       - run: make lint-api lint-scripts test-api test-scripts
+
+  n8n-workflows:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v7
+      - run: python3 scripts/n8n_sanitize.py --check n8n/workflows/*.json
 
   dashboard:
     runs-on: ubuntu-latest
@@ -56,18 +63,39 @@ jobs:
           cache-dependency-path: dashboard/pnpm-lock.yaml
       - run: pnpm --dir dashboard install --frozen-lockfile
       - run: make lint-dash test-dash build-dash
+      - uses: actions/upload-artifact@v4
+        with:
+          name: dashboard-dist
+          path: dashboard/dist
+          retention-days: 3
 
-  # Not a make target: build-push-action provides the GitHub Actions layer cache.
+  # Images are built for the prod platform (arm64) and never pushed. Not a make target:
+  # build-push-action provides the GitHub Actions layer cache.
   docker:
     runs-on: ubuntu-latest
+    needs: dashboard
     steps:
       - uses: actions/checkout@v7
+      - uses: actions/download-artifact@v4
+        with:
+          name: dashboard-dist
+          path: dashboard/dist
       - uses: docker/setup-qemu-action@v4
       - uses: docker/setup-buildx-action@v4
-      - uses: docker/build-push-action@v7
+      - name: Build the API image
+        uses: docker/build-push-action@v7
         with:
           context: api
           platforms: linux/arm64
           push: false
-          cache-from: type=gha
-          cache-to: type=gha,mode=max
+          cache-from: type=gha,scope=api
+          cache-to: type=gha,scope=api,mode=max
+      - name: Build the dashboard image
+        uses: docker/build-push-action@v7
+        with:
+          context: .
+          file: infra/dashboard/Dockerfile
+          platforms: linux/arm64
+          push: false
+          cache-from: type=gha,scope=dashboard
+          cache-to: type=gha,scope=dashboard,mode=max
