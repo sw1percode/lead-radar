@@ -30,7 +30,7 @@ Legend: ⬜ todo · 🟡 in progress · ✅ done
 - 2026-12-06: JobTech JobSearch is the only live connector (SE, no key). DOU, work.ua and robota.ua are not built:
   DOU needs a consent check, the other two have no usable official API.
 - 2026-12-06: companies are aggregated by `employer.organization_number`; public sector (org number starting with
-  "2") and staffing agencies (`exclude_name_patterns` in the profile) are dropped.
+  "2") and staffing agencies (`exclusion_rules` in the profile) are dropped (since 2026-12-07 flagged, not dropped).
 - 2026-12-06: ROI is computed in Python from `profiles/robomate.yaml`; the LLM only scores, explains and drafts.
 - 2026-12-06: `LLM_PROVIDER` switches Claude and OpenAI on one `LLMClient` protocol; every call is written to
   `llm_calls` with its cost and checked against `LLM_MONTHLY_BUDGET_USD`.
@@ -38,7 +38,17 @@ Legend: ⬜ todo · 🟡 in progress · ✅ done
 - 2026-12-06: n8n workflows live in `n8n/workflows/`; the sanitizer resets the Config node and `make n8n-import`
   fills it from the local environment file.
 
+- 2026-12-07: ROI counts a role once, at most 5 positions per ad, and stops at $12,000 a month per company;
+  non-clients (contact centres, BPO, staffing, public sector) are flagged `excluded` with a reason and hidden
+  from leads, stats, digest, dashboard and Airtable sync. `make reprocess` re-scores stored companies.
+  See [ADR 0008](docs/adr/0008-exclude-non-clients-and-cap-roi.md).
+- 2026-12-07: CI covers the API, scripts, dashboard, n8n check, gitleaks and image builds; `deploy.yml` deploys
+  a green `main` through the `production` environment (secrets in docs/deploy.md).
+
 ## Next steps
+- After this change: run `make reprocess` on the server, then remove the excluded companies from Airtable by hand.
+- Add the three screenshots to `docs/screenshots/` (README placeholders).
+- Set the GitHub secrets and variable from docs/deploy.md section 6 before the first push to `main`.
 - Stage 3: write ADR 0007 for the dropped sources (DOU, work.ua, robota.ua); confirm the JobTech licence on the
   official dataset page.
 - Stage 8: the Airtable sync is per record (about 450 calls a month); switch to batches of 10 changed records.

@@ -70,3 +70,38 @@ Credentials are not in the repo and are encrypted with each instance's own key, 
 the prod editor (`https://n8n.useleadradar.dev`) under the same names as locally; imported workflows relink
 by name. Telegram triggers register their webhook on activation, so activate the workflows only after
 `hooks.useleadradar.dev` answers.
+
+## 6. CI/CD
+
+`.github/workflows/ci.yml` runs on every push and pull request: lint and tests for the API, scripts and
+dashboard, `scripts/n8n_sanitize.py --check`, gitleaks, and arm64 image builds without push.
+`.github/workflows/deploy.yml` runs after a successful CI on a push to `main`, or by hand
+(Actions → Deploy → Run workflow). It uses the `production` environment, runs `scripts/deploy.sh`, imports
+the n8n workflows on the VM and checks `https://$DOMAIN/api/stats` (HTTP 200 and JSON, six retries).
+Pull requests from forks never reach it: it is not triggered by `pull_request_target`, and the secrets
+exist only in the `production` environment.
+
+Create the `production` environment (Settings → Environments) and add:
+
+| Name | Kind | Value |
+|---|---|---|
+| `DEPLOY_SSH_KEY` | secret | Private deploy key (below) |
+| `DEPLOY_KNOWN_HOSTS` | secret | Output of `ssh-keyscan -t ed25519 <host>`, checked against the server's fingerprint |
+| `DEPLOY_HOST` | secret | VM address |
+| `DEPLOY_USER` | secret | SSH user on the VM |
+| `DOMAIN` | variable | `useleadradar.dev` |
+
+Generate a deploy key used for nothing else, and install the public half on the VM:
+
+```bash
+ssh-keygen -t ed25519 -C lead-radar-deploy -f ~/.ssh/lead_radar_deploy -N ""
+ssh-copy-id -i ~/.ssh/lead_radar_deploy.pub <user>@<host>
+ssh-keyscan -t ed25519 <host>   # paste the output into DEPLOY_KNOWN_HOSTS
+```
+
+Paste the private file `~/.ssh/lead_radar_deploy` into `DEPLOY_SSH_KEY`, then delete it locally if you do not
+need it. The workflow writes the key to a temporary file with mode 600 and removes it at the end. To revoke
+access, delete the key from `~/.ssh/authorized_keys` on the VM. The server's own env file is never touched.
+
+After a profile change on the server, `COMPOSE_FILE=docker-compose.prod.yml make reprocess` re-scores the
+stored companies.

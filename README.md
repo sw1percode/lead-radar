@@ -1,5 +1,7 @@
 # Lead Radar
 
+[![CI](https://github.com/sw1percode/lead-radar/actions/workflows/ci.yml/badge.svg)](https://github.com/sw1percode/lead-radar/actions/workflows/ci.yml)
+
 Finds B2B leads for an AI/RPA automation agency, with no manual work.
 
 The signal is hiring: a company that is hiring right now for routine, automatable roles (operators,
@@ -12,12 +14,23 @@ The first agency profile is Robomate (AI agents, RPA, document processing,
 CRM/ERP integrations; Ukraine and Poland). Agency specifics live in `profiles/<agency>.yaml`, so the same
 pipeline serves any agency.
 
-> Status: in development. Progress by stage is in [STATUS.md](STATUS.md).
+Progress by stage is in [STATUS.md](STATUS.md).
+
+![Radar dashboard](docs/screenshots/dashboard.png)
+<!-- TODO: add docs/screenshots/dashboard.png (top leads, funnel) -->
+
+![Telegram digest](docs/screenshots/telegram-digest.png)
+<!-- TODO: add docs/screenshots/telegram-digest.png (daily digest with Take / Not ours buttons) -->
+
+![Airtable CRM](docs/screenshots/airtable.png)
+<!-- TODO: add docs/screenshots/airtable.png (Leads table after a sync) -->
 
 ## How it works
 
-- **Sources:** DOU, work.ua, robota.ua (UA); JobTech JobSearch (SE). Official APIs and feeds come first.
-- **Pipeline (Python, FastAPI):** normalize → dedup → aggregate by company → enrich → rules + LLM scoring.
+- **Source:** JobTech JobSearch (Sweden, open data, no key). DOU, work.ua and robota.ua are not built:
+  no usable official API, or no consent to use them for lead generation.
+- **Pipeline (Python, FastAPI):** normalize → dedup → aggregate by company → drop non-clients → enrich →
+  rules + LLM scoring. ROI is computed in Python from the profile; the LLM only scores, explains and drafts.
 - **Orchestration (n8n):** schedule, Airtable sync, Telegram digest with "Take / Not ours" buttons, error alerts.
 - **Storage:** Postgres is the source of truth. Airtable is the CRM front.
 - **Dashboard (React):** funnel, top leads with ROI, signals by country and source, LLM cost.
@@ -25,6 +38,49 @@ pipeline serves any agency.
 
 Details: [docs/architecture.md](docs/architecture.md) · decisions: [docs/adr/](docs/adr/) ·
 LLM cost: [docs/cost.md](docs/cost.md)
+
+## Quick start
+
+```bash
+make env       # creates the local env file with random secrets; add ANTHROPIC_API_KEY to it
+make install
+make up        # postgres, n8n (localhost:5678), api (localhost:8000)
+make test lint
+```
+
+A run is two API calls, which the n8n daily workflow makes for you ([docs/api.md](docs/api.md)):
+`POST /api/runs` with `kind: collect`, then `kind: process`. After changing `profiles/robomate.yaml`
+(exclusion rules, ROI limits), `make reprocess` re-scores the stored companies with no JobTech calls and no
+site fetches.
+
+### Using OpenAI instead of Claude
+
+Claude is the default. To switch, set these in the env file and restart the API:
+
+```
+LLM_PROVIDER=openai
+OPENAI_API_KEY=...
+OPENAI_MODEL=<model id>
+LLM_PRICE_INPUT_USD=<USD per million input tokens>
+LLM_PRICE_OUTPUT_USD=<USD per million output tokens>
+```
+
+Both providers sit behind one `LLMClient` interface and return the same Pydantic structured output. OpenAI has
+no built-in price table, so the two prices are required; every call is still costed and checked against
+`LLM_MONTHLY_BUDGET_USD`.
+
+## What works and what does not
+
+- Works: collect → aggregate → enrich → score → ROI → draft, idempotent runs, a read-only MCP server, a
+  dashboard, an Airtable CRM front and a Telegram digest with feedback buttons.
+- Non-clients (contact centres, BPO, staffing and recruiting firms, the public sector) are flagged `excluded`
+  with a reason, kept in the database and hidden everywhere else
+  ([ADR 0008](docs/adr/0008-exclude-non-clients-and-cap-roi.md)).
+- ROI is an estimate: a role counts once, one ad counts at most 5 positions, and a company stops at $12,000 a
+  month. Salaries and automation shares are our assumptions in the profile, not measurements.
+- One live source (Sweden). Poland and Ukraine have none yet.
+- Exclusion works on the employer name only: JobTech ads carry no industry or SNI code.
+- Drafts are never sent. The first email is written from public facts only, and a human reviews it.
 
 ## Data and privacy
 
@@ -101,6 +157,10 @@ make help            # list all targets
 ```
 
 Dashboard dev server: `cd dashboard && pnpm dev`.
+
+CI (GitHub Actions) lints and tests the API, scripts and dashboard, checks the n8n workflows, scans for
+secrets and builds the images without pushing them. A passing run on `main` deploys; see
+[docs/deploy.md](docs/deploy.md#6-cicd).
 
 n8n workflows are versioned in `n8n/workflows/` as sanitized JSON. `make n8n-export` strips credential
 ids, pinned data and instance ids, and `make n8n-import` loads them into a local instance.
