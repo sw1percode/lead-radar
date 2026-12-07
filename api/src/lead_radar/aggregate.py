@@ -5,6 +5,8 @@ from dataclasses import dataclass
 from urllib.parse import urlsplit
 
 from lead_radar.db import Connection
+from lead_radar.exclusion import exclusion_reason
+from lead_radar.profile import ExclusionRule
 
 
 @dataclass(frozen=True)
@@ -28,6 +30,7 @@ class CompanyLead:
     city: str | None
     domain: str | None
     signals: tuple[SignalRow, ...]
+    excluded_reason: str | None = None
 
     @property
     def routine_signal_count(self) -> int:
@@ -42,24 +45,13 @@ class CompanyLead:
         return [role for role, _ in Counter(s.role or s.title for s in self.signals).most_common()]
 
 
-def aggregate(signals: Iterable[SignalRow], exclude_name_patterns: Sequence[str]) -> list[CompanyLead]:
-    """Group signals by org number, drop non-buyers, and rank by routine roles, then vacancies."""
+def aggregate(signals: Iterable[SignalRow], exclusion_rules: Sequence[ExclusionRule]) -> list[CompanyLead]:
+    """Group signals by org number, flag non-clients, and rank by routine roles, then vacancies."""
     by_org: dict[str, list[SignalRow]] = defaultdict(list)
     for signal in signals:
         by_org[signal.org_number].append(signal)
-    leads = [
-        _lead(org, rows)
-        for org, rows in by_org.items()
-        if not is_excluded(org, [r.company_name for r in rows], exclude_name_patterns)
-    ]
+    leads = [_lead(org, rows, exclusion_rules) for org, rows in by_org.items()]
     return sorted(leads, key=lambda c: (-c.routine_signal_count, -c.vacancies, c.name))
-
-
-def is_excluded(org_number: str, names: Sequence[str], patterns: Sequence[str]) -> bool:
-    # Swedish org numbers starting with 2 belong to the state, regions and municipalities.
-    if org_number.startswith("2"):
-        return True
-    return any(p.lower() in name.lower() for name in names for p in patterns)
 
 
 # Applicant tracking systems host careers pages for many employers, so their domain names nobody.
@@ -92,13 +84,14 @@ def name_key(name: str) -> str:
     return re.sub(r"\s+", " ", re.sub(r"\b(ab|publ)\b|[^\w\s]", " ", name.lower())).strip()
 
 
-def _lead(org_number: str, rows: list[SignalRow]) -> CompanyLead:
+def _lead(org_number: str, rows: list[SignalRow], rules: Sequence[ExclusionRule]) -> CompanyLead:
     return CompanyLead(
         org_number=org_number,
         name=_most_common(r.company_name for r in rows) or org_number,
         city=_most_common(r.location for r in rows),
         domain=_most_common(domain_of(r.company_url) for r in rows),
         signals=tuple(rows),
+        excluded_reason=exclusion_reason(org_number, [r.company_name for r in rows], rules),
     )
 
 
@@ -115,10 +108,11 @@ WHERE org_number IS NOT NULL AND coalesce(posted_at, collected_at) > now() - mak
 """
 
 _UPSERT_COMPANY = """
-INSERT INTO companies (name, name_key, country, domain, org_number, city)
-VALUES ($1, $2, 'SE', $3, $4, $5)
+INSERT INTO companies (name, name_key, country, domain, org_number, city, excluded_reason)
+VALUES ($1, $2, 'SE', $3, $4, $5, $6)
 ON CONFLICT (org_number) DO UPDATE
 SET name = EXCLUDED.name, name_key = EXCLUDED.name_key, city = EXCLUDED.city,
+    excluded_reason = EXCLUDED.excluded_reason,
     domain = coalesce(companies.domain, EXCLUDED.domain)
 RETURNING id
 """
@@ -129,12 +123,18 @@ async def load_signals(conn: Connection, lookback_days: int) -> list[SignalRow]:
 
 
 async def save_companies(conn: Connection, leads: Sequence[CompanyLead]) -> dict[str, int]:
-    """Upsert companies, link their signals and return company ids by org number."""
+    """Upsert companies (flagged excluded or not), link their signals and return ids by org number."""
     ids: dict[str, int] = {}
     async with conn.transaction():
         for lead in leads:
             company_id: int = await conn.fetchval(
-                _UPSERT_COMPANY, lead.name, name_key(lead.name), lead.domain, lead.org_number, lead.city
+                _UPSERT_COMPANY,
+                lead.name,
+                name_key(lead.name),
+                lead.domain,
+                lead.org_number,
+                lead.city,
+                lead.excluded_reason,
             )
             await conn.execute(
                 "UPDATE signals SET company_id = $1 WHERE org_number = $2 AND company_id IS DISTINCT FROM $1",

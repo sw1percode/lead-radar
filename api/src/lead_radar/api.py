@@ -69,6 +69,8 @@ class Page[T](BaseModel):
 class RunRequest(BaseModel):
     kind: RunKind
     idempotency_key: str = Field(min_length=1, max_length=200)
+    # Process runs only: reuse stored enrichments and cached scores, fetch no sites (a re-score).
+    stored_only: bool = False
 
 
 @router.post("/runs", dependencies=[Depends(require_token)])
@@ -89,7 +91,7 @@ async def post_run(body: RunRequest, state: State) -> Run:
             async with state.pool.acquire() as conn:
                 stats = await collect(conn, state.http, state.profile, run.id, datetime.now(UTC))
         else:
-            stats = await state.pipeline.process(run.id)
+            stats = await state.pipeline.process(run.id, fetch_sites=not body.stored_only)
     except Exception as exc:
         # The run boundary: whatever broke, the run must end "failed" instead of blocking the next one.
         logger.exception("%s run %s failed", body.kind, run.id)

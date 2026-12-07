@@ -18,6 +18,7 @@ class LeadSummary(BaseModel):
     domain: str | None
     score: int | None
     service: str | None
+    # Our estimate of the automatable payroll, capped per company (ADR 0008); not a quote.
     roi_monthly_usd: float | None
     signal_count: int
     routine_signal_count: int
@@ -92,7 +93,7 @@ WITH latest_score AS (
     JOIN sig ON sig.company_id = c.id
     LEFT JOIN latest_score ls ON ls.company_id = c.id
     LEFT JOIN latest_feedback lf ON lf.company_id = c.id
-    WHERE sig.routine_signal_count > 0
+    WHERE sig.routine_signal_count > 0 AND c.excluded_reason IS NULL
 )
 """
 

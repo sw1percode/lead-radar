@@ -11,7 +11,9 @@ from lead_radar.profile import Profile
 SCORING_SYSTEM = (
     "You qualify B2B leads for an automation agency. A company hiring for routine office roles pays people "
     "for work software could take over. Use only the facts given; never invent numbers, names or claims "
-    "about the company. Write the email to the company, not to a named person."
+    "about the company. Write the email to the company, not to a named person. Companies whose own business "
+    "is staffing, recruiting, contact centres or BPO hire for their clients' work, not their own: they are "
+    "not buyers, so score them 10 or lower and say so in the reasons."
 )
 
 

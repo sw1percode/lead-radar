@@ -1,4 +1,5 @@
 from datetime import UTC, datetime
+from pathlib import Path
 
 import asyncpg
 import pytest
@@ -7,7 +8,10 @@ from lead_radar import queries, runs
 from lead_radar.aggregate import aggregate, load_signals, save_companies
 from lead_radar.collect import insert_signals
 from lead_radar.domain import FeedbackChannel, RunKind, RunStatus, Source, Verdict
+from lead_radar.profile import load_profile
 from lead_radar.sources.base import RawPosting
+
+PROFILE_PATH = Path(__file__).parents[3] / "profiles" / "robomate.yaml"
 
 
 def posting(external_id: str, org: str, name: str) -> RawPosting:
@@ -60,6 +64,32 @@ async def test_collected_signals_become_leads_with_feedback(conn: asyncpg.Connec
     assert stats.funnel.companies == 1
     assert stats.funnel.taken == 1
     assert feedback.company_id == company_id
+
+
+async def test_excluded_companies_are_kept_but_hidden(conn: asyncpg.Connection) -> None:
+    run, _ = await runs.start_run(conn, RunKind.COLLECT, "collect-excluded")
+    await insert_signals(
+        conn,
+        [
+            posting("1", "5560000002", "Nordfrakt AB"),
+            posting("2", "5560000004", "Releasy Customer Management AB"),
+        ],
+        run.id,
+    )
+    rules = load_profile(PROFILE_PATH).exclusion_rules
+
+    ids = await save_companies(conn, aggregate(await load_signals(conn, 14), rules))
+
+    page, total = await queries.list_leads(conn, queries.LeadFilters(), 50, 0)
+    assert (total, [lead.org_number for lead in page]) == (1, ["5560000002"])
+    assert await queries.get_lead(conn, ids["5560000004"]) is None
+    reason = await conn.fetchval("SELECT excluded_reason FROM companies WHERE id = $1", ids["5560000004"])
+    assert reason == "Contact centre or BPO: customer management"
+    assert (await queries.stats(conn, "Robomate", 70, 10.0)).funnel.companies == 1
+
+    # The flag follows the rules: a later run without them clears it.
+    await save_companies(conn, aggregate(await load_signals(conn, 14), []))
+    assert (await queries.list_leads(conn, queries.LeadFilters(), 50, 0))[1] == 2
 
 
 async def test_run_key_is_idempotent(conn: asyncpg.Connection) -> None:

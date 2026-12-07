@@ -19,6 +19,16 @@ class OccupationGroup(_Frozen):
     automation_share: float = Field(gt=0, le=1)
 
 
+class RoiLimits(_Frozen):
+    max_vacancies_per_ad: int = Field(gt=0)
+    company_cap_usd: int = Field(gt=0)
+
+
+class ExclusionRule(_Frozen):
+    reason: str
+    name_patterns: list[str] = Field(min_length=1)
+
+
 class JobTechProfile(_Frozen):
     lookback_days: int = Field(gt=0)
     max_ads: int = Field(gt=0, le=2000)  # the JobSearch offset cap
@@ -33,7 +43,8 @@ class Profile(_Frozen):
     top_n: int = Field(gt=0)
     employer_cost_factor: float = Field(ge=1)
     sek_to_usd: float = Field(gt=0)
-    exclude_name_patterns: list[str]
+    roi_limits: RoiLimits
+    exclusion_rules: list[ExclusionRule]
     jobtech: JobTechProfile
 
     def occupation_group(self, group_id: str | None) -> OccupationGroup | None:

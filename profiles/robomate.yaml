@@ -14,12 +14,30 @@ top_n: 15
 # ROI = monthly salary (SEK, estimate) x employer cost factor x automation share x vacancies, then to USD.
 employer_cost_factor: 1.3142 # Swedish employer contributions (arbetsgivaravgifter) of 31.42%
 sek_to_usd: 0.105 # fixed rate, not live
-# Not buyers: the public sector (org numbers starting with 2, plus these names) and staffing agencies,
-# which advertise for clients we cannot see. Case-insensitive substrings of the employer name.
-exclude_name_patterns:
-  [kommun, region, myndighet, landsting, länsstyrelse, förvaltning, bemann, rekrytering, staffing,
-   consulting, personal ab, adecco, manpower, experis, randstad, academic work, proffice, snabb jobb,
-   uniflex, poolia, bravura, middlepoint, perido, lernia, jobandtalent, sjr in sweden, oio]
+# ROI guards (ADR 0008). A role counts once however many ads repeat it. Ads of bulk-hiring companies report
+# dozens of vacancies, so one ad counts at most max_vacancies_per_ad. The company cap is about six full-time
+# office roles at the shares below: more than that is a call-centre-sized estimate we cannot defend in a pitch.
+roi_limits:
+  max_vacancies_per_ad: 5
+  company_cap_usd: 12000
+
+# Not clients (ADR 0008): the public sector (org numbers starting with 2, plus the first rule) and companies
+# whose own business is staffing, recruiting, contact centres or BPO. Their ads are for other companies' work.
+# Case-insensitive substrings of the employer name; a company is flagged excluded with the rule's reason and
+# the matched pattern, and kept in the database. JobTech ads carry no industry or SNI code to match on.
+exclusion_rules:
+  - reason: Public sector
+    name_patterns: [kommun, region, myndighet, landsting, länsstyrelse, förvaltning]
+  - reason: Staffing or recruitment
+    name_patterns: [bemann, rekrytering, recruitment, staffing, personal ab, consulting]
+  - reason: Contact centre or BPO
+    name_patterns: [customer management, contact center, contact centre, call center, callcenter,
+                    kundtjänst, outsourcing, business process]
+  - reason: Known non-client
+    name_patterns: [adecco, manpower, experis, randstad, academic work, proffice, snabb jobb, uniflex,
+                    poolia, bravura, middlepoint, perido, lernia, jobandtalent, sjr in sweden, oio,
+                    transcom, foundever, teleperformance, concentrix, webhelp, majorel,
+                    releasy, sitel, startek, conduent, comdata, atento]
 
 jobtech:
   lookback_days: 14
