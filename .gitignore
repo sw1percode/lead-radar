@@ -48,3 +48,6 @@ artifacts/
 .vscode/*
 !.vscode/extensions.json
 *.swp
+
+# Private study notes
+.study/

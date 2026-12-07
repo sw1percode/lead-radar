@@ -1,7 +1,5 @@
 # Lead Radar
 
-[![CI](https://github.com/sw1percode/lead-radar/actions/workflows/ci.yml/badge.svg)](https://github.com/sw1percode/lead-radar/actions/workflows/ci.yml)
-
 Finds B2B leads for an AI/RPA automation agency, with no manual work.
 
 The signal is hiring: a company that is hiring right now for routine, automatable roles (operators,
@@ -17,12 +15,15 @@ pipeline serves any agency.
 Progress by stage is in [STATUS.md](STATUS.md).
 
 ![Radar dashboard](docs/screenshots/dashboard.png)
+
 <!-- TODO: add docs/screenshots/dashboard.png (top leads, funnel) -->
 
 ![Telegram digest](docs/screenshots/telegram-digest.png)
+
 <!-- TODO: add docs/screenshots/telegram-digest.png (daily digest with Take / Not ours buttons) -->
 
 ![Airtable CRM](docs/screenshots/airtable.png)
+
 <!-- TODO: add docs/screenshots/airtable.png (Leads table after a sync) -->
 
 ## How it works
@@ -96,11 +97,11 @@ Lead Radar ships a read-only [MCP](https://modelcontextprotocol.io) server, so C
 about the lead base in plain language. It connects as `lead_radar_ro`, a SELECT-only Postgres role, and runs
 every call in a read-only transaction. It cannot change data or send anything.
 
-| Tool | Returns |
-|---|---|
-| `search_leads(query?, country?, min_score?, service?, limit)` | Leads, best score first, as `GET /api/leads` |
-| `get_lead(id)` | Reasons, company facts, job postings, feedback and the outreach draft, as `GET /api/leads/{id}` |
-| `stats()` | Funnel, signals by source and country, LLM cost and last runs, as `GET /api/stats` |
+| Tool                                                          | Returns                                                                                         |
+| ------------------------------------------------------------- | ----------------------------------------------------------------------------------------------- |
+| `search_leads(query?, country?, min_score?, service?, limit)` | Leads, best score first, as `GET /api/leads`                                                    |
+| `get_lead(id)`                                                | Reasons, company facts, job postings, feedback and the outreach draft, as `GET /api/leads/{id}` |
+| `stats()`                                                     | Funnel, signals by source and country, LLM cost and last runs, as `GET /api/stats`              |
 
 The server needs Postgres from `make up`. `scripts/mcp-lead-radar.sh` builds `DATABASE_URL` for
 `lead_radar_ro` from `.env` and sets the profile path, so no password goes into a client config.
