@@ -75,7 +75,7 @@ by name. Telegram triggers register their webhook on activation, so activate the
 
 `.github/workflows/ci.yml` runs on every push and pull request: lint and tests for the API, scripts and
 dashboard, `scripts/n8n_sanitize.py --check`, gitleaks, and arm64 image builds without push.
-`.github/workflows/deploy.yml` runs after a successful CI on a push to `main`, or by hand
+`.github/workflows/deploy.yml` runs after a successful CI on a push to `master`, or by hand
 (Actions → Deploy → Run workflow). It uses the `production` environment, runs `scripts/deploy.sh`, imports
 the n8n workflows on the VM and checks `https://$DOMAIN/api/stats` (HTTP 200 and JSON, six retries).
 Pull requests from forks never reach it: it is not triggered by `pull_request_target`, and the secrets

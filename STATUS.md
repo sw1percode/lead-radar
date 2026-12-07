@@ -43,12 +43,12 @@ Legend: ⬜ todo · 🟡 in progress · ✅ done
   from leads, stats, digest, dashboard and Airtable sync. `make reprocess` re-scores stored companies.
   See [ADR 0008](docs/adr/0008-exclude-non-clients-and-cap-roi.md).
 - 2026-12-07: CI covers the API, scripts, dashboard, n8n check, gitleaks and image builds; `deploy.yml` deploys
-  a green `main` through the `production` environment (secrets in docs/deploy.md).
+  a green `master` through the `production` environment (secrets in docs/deploy.md).
 
 ## Next steps
 - After this change: run `make reprocess` on the server, then remove the excluded companies from Airtable by hand.
 - Add the three screenshots to `docs/screenshots/` (README placeholders).
-- Set the GitHub secrets and variable from docs/deploy.md section 6 before the first push to `main`.
+- Set the GitHub secrets and variable from docs/deploy.md section 6 before the first push to `master`.
 - Stage 3: write ADR 0007 for the dropped sources (DOU, work.ua, robota.ua); confirm the JobTech licence on the
   official dataset page.
 - Stage 8: the Airtable sync is per record (about 450 calls a month); switch to batches of 10 changed records.

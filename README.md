@@ -159,7 +159,7 @@ make help            # list all targets
 Dashboard dev server: `cd dashboard && pnpm dev`.
 
 CI (GitHub Actions) lints and tests the API, scripts and dashboard, checks the n8n workflows, scans for
-secrets and builds the images without pushing them. A passing run on `main` deploys; see
+secrets and builds the images without pushing them. A passing run on `master` deploys; see
 [docs/deploy.md](docs/deploy.md#6-cicd).
 
 n8n workflows are versioned in `n8n/workflows/` as sanitized JSON. `make n8n-export` strips credential

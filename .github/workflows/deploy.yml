@@ -1,12 +1,12 @@
 name: Deploy
 
-# Runs only for pushes to main that passed CI, or by hand. Fork pull requests never reach it: the trigger is
-# a finished CI run on main, not pull_request_target, and the production environment holds the secrets.
+# Runs only for pushes to master that passed CI, or by hand. Fork pull requests never reach it: the trigger is
+# a finished CI run on master, not pull_request_target, and the production environment holds the secrets.
 on:
   workflow_run:
     workflows: [CI]
     types: [completed]
-    branches: [main]
+    branches: [master]
   workflow_dispatch:
 
 permissions:
@@ -19,7 +19,7 @@ concurrency:
 jobs:
   deploy:
     if: >-
-      (github.event_name == 'workflow_dispatch' && github.ref == 'refs/heads/main') ||
+      (github.event_name == 'workflow_dispatch' && github.ref == 'refs/heads/master') ||
       (github.event.workflow_run.conclusion == 'success' && github.event.workflow_run.event == 'push')
     runs-on: ubuntu-latest
     timeout-minutes: 30
