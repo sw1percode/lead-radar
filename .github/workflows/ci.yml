@@ -17,7 +17,7 @@ jobs:
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v7
-      - uses: astral-sh/setup-uv@v10.3.2
+      - uses: astral-sh/setup-uv@v10.4.2
       # ruff, prettier and gitleaks run in their own jobs below.
       - run: SKIP=ruff-check,ruff-format,prettier,gitleaks uvx pre-commit@4.7.0 run --all-files --show-diff-on-failure
 
@@ -36,7 +36,7 @@ jobs:
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v7
-      - uses: astral-sh/setup-uv@v10.3.2
+      - uses: astral-sh/setup-uv@v10.4.2
         with:
           enable-cache: true
           cache-dependency-glob: api/uv.lock
@@ -63,7 +63,7 @@ jobs:
           cache-dependency-path: dashboard/pnpm-lock.yaml
       - run: pnpm --dir dashboard install --frozen-lockfile
       - run: make lint-dash test-dash build-dash
-      - uses: actions/upload-artifact@v4
+      - uses: actions/upload-artifact@v7
         with:
           name: dashboard-dist
           path: dashboard/dist
@@ -76,7 +76,7 @@ jobs:
     needs: dashboard
     steps:
       - uses: actions/checkout@v7
-      - uses: actions/download-artifact@v4
+      - uses: actions/download-artifact@v8
         with:
           name: dashboard-dist
           path: dashboard/dist
